@@ -43,6 +43,7 @@ class OpenAPIParser::SchemaValidator
   # number so that an Integer is checked as an integer.
   JSON_VALUE_CLASSES = [Hash, Array, String, Numeric, TrueClass, FalseClass, NilClass].freeze
   VALUE_TYPES = %w[object array string integer number boolean].freeze
+  CONST_KEY = 'const'.freeze
 
   class << self
     # validate schema data
@@ -83,18 +84,19 @@ class OpenAPIParser::SchemaValidator
     return [value, nil] unless schema
     return validate_schema_with_ref(value, schema, **keyword_args) if schema.is_a?(OpenAPIParser::Schemas::SchemaWithRef)
 
-    # 3.1: a boolean schema accepts (`true`) or rejects (`false`) any value,
-    # including null.
     if schema.respond_to?(:raw_schema)
-      return [value, nil] if schema.raw_schema == true
-      return [nil, OpenAPIParser::FalseSchemaError.new(schema.object_reference)] if schema.raw_schema == false
-    end
+      raw_schema = schema.raw_schema
+      # 3.1: a boolean schema accepts (`true`) or rejects (`false`) any value,
+      # including null.
+      return [value, nil] if raw_schema == true
+      return [nil, OpenAPIParser::FalseSchemaError.new(schema.object_reference)] if raw_schema == false
 
-    # 3.1: `const` pins the value to exactly that constant. Checked before
-    # type dispatch so it applies uniformly across primitives. Detection
-    # uses raw_schema so an intentional `const: null` is honored.
-    if schema.respond_to?(:raw_schema) && schema.raw_schema.is_a?(Hash) && schema.raw_schema.key?('const')
-      return [nil, OpenAPIParser::ValidateError.new(value, "const #{schema.const.inspect}", schema.object_reference)] if value != schema.const
+      # 3.1: `const` pins the value to exactly that constant. Checked before
+      # type dispatch so it applies uniformly across primitives. Detection
+      # uses raw_schema so an intentional `const: null` is honored.
+      if raw_schema.is_a?(Hash) && raw_schema.key?(CONST_KEY) && value != schema.const
+        return [nil, OpenAPIParser::ValidateError.new(value, "const #{schema.const.inspect}", schema.object_reference)]
+      end
     end
 
     # `not` rejects a value that is valid against its schema.

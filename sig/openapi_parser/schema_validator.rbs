@@ -3,6 +3,7 @@ module OpenAPIParser
   class SchemaValidator
     include Validatable
     VALUE_TYPES: Array[String]
+    CONST_KEY: String
     @value: Hash[bot, bot]
     @schema: OpenAPIParser::Schemas::Schema
     @coerce_value: bool | nil
