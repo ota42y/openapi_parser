@@ -134,15 +134,7 @@ class OpenAPIParser::SchemaValidator
   # @param [Array<Proc>] steps each takes a value and returns coerced value and error
   # @return [Array] coerced value and error
   def validate_in_order(value, steps)
-    current = value
-    steps.each do |step|
-      current_is_json = json_value?(current)
-      returned, err = step.call(current_is_json ? current : value)
-      return [nil, err] if err
-
-      current = returned if current_is_json
-    end
-    [current, nil]
+    each_in_order(value, steps) { |input, step| step.call(input) }
   end
 
   # validate_in_order for schemas, each checked with validate_schema.
@@ -150,15 +142,7 @@ class OpenAPIParser::SchemaValidator
   # @param [Array<OpenAPIParser::Schemas::Schema>] schemas
   # @return [Array] coerced value and error
   def validate_schemas_in_order(value, schemas, **keyword_args)
-    current = value
-    schemas.each do |s|
-      current_is_json = json_value?(current)
-      returned, err = validate_schema(current_is_json ? current : value, s, **keyword_args)
-      return [nil, err] if err
-
-      current = returned if current_is_json
-    end
-    [current, nil]
+    each_in_order(value, schemas) { |input, s| validate_schema(input, s, **keyword_args) }
   end
 
   # Validate a value with a check that can fail without failing the whole
@@ -190,6 +174,21 @@ class OpenAPIParser::SchemaValidator
   end
 
   private
+
+    # The loop of validate_in_order. The block checks the input with an item
+    # and returns coerced value and error.
+    # @return [Array] coerced value and error
+    def each_in_order(value, items)
+      current = value
+      items.each do |item|
+        current_is_json = json_value?(current)
+        returned, err = yield(current_is_json ? current : value, item)
+        return [nil, err] if err
+
+        current = returned if current_is_json
+      end
+      [current, nil]
+    end
 
     # Copy the Hashes and Arrays at every level with dup, which keeps their
     # classes. Other values are shared, because coercion replaces them rather
