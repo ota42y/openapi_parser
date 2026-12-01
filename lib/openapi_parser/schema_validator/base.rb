@@ -3,6 +3,7 @@ class OpenAPIParser::SchemaValidator
     def initialize(validatable, coerce_value)
       @validatable = validatable
       @coerce_value = coerce_value
+      @regexps = {}
     end
 
     attr_reader :validatable
@@ -32,6 +33,13 @@ class OpenAPIParser::SchemaValidator
     end
 
     private
+
+      # A pattern is compiled once for each validation.
+      # @param [String] pattern
+      # @return [Regexp]
+      def regexp(pattern)
+        @regexps[pattern] ||= /#{pattern}/
+      end
 
       def discriminator_member_error(discriminator, value, errors)
         return unless discriminator && value.is_a?(Hash)

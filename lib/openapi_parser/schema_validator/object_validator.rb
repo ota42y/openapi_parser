@@ -111,7 +111,7 @@ class OpenAPIParser::SchemaValidator
     # @return [Array<OpenAPIParser::Schemas::Schema>] the schemas whose pattern matches the name
     def matching_pattern_schemas(name, pattern_properties)
       # Same regular expression handling as the pattern keyword (StringValidator#pattern_validate)
-      pattern_properties.select { |pattern, _| name =~ /#{pattern}/ }.values
+      pattern_properties.select { |pattern, _| name =~ regexp(pattern) }.values
     end
 
     # Check the value against each schema in turn, passing on the coerced value.
