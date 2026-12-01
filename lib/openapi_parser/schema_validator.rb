@@ -145,6 +145,22 @@ class OpenAPIParser::SchemaValidator
     [current, nil]
   end
 
+  # validate_in_order for schemas, each checked with validate_schema.
+  # @param [Object] value
+  # @param [Array<OpenAPIParser::Schemas::Schema>] schemas
+  # @return [Array] coerced value and error
+  def validate_schemas_in_order(value, schemas, **keyword_args)
+    current = value
+    schemas.each do |s|
+      current_is_json = json_value?(current)
+      returned, err = validate_schema(current_is_json ? current : value, s, **keyword_args)
+      return [nil, err] if err
+
+      current = returned if current_is_json
+    end
+    [current, nil]
+  end
+
   # Validate a value with a check that can fail without failing the whole
   # value, like an `anyOf` member. With coerce_value, the check runs on a copy
   # of the Hashes and Arrays in the value, so a failed check leaves the value
@@ -207,10 +223,8 @@ class OpenAPIParser::SchemaValidator
       target = schema.ref_target
       return validate_schema(value, schema.ref_siblings, **keyword_args) unless target.is_a?(OpenAPIParser::Schemas::Schema)
 
-      steps = [target, schema.ref_siblings].partition(&:type).flatten.map do |s|
-        ->(input) { validate_schema(input, s, **keyword_args) }
-      end
-      validate_in_order(value, steps)
+      schemas = [target, schema.ref_siblings].partition(&:type).flatten
+      validate_schemas_in_order(value, schemas, **keyword_args)
     end
 
     # @return [Array<OpenAPIParser::SchemaValidator::Base>]
