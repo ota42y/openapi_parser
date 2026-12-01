@@ -21,25 +21,19 @@ class OpenAPIParser::SchemaValidator
       )
       return [nil, err] if err
 
-      remaining_keys               = value.kind_of?(Hash) ? value.keys : []
-      nested_additional_properties = false
-      schema.all_of.each do |s|
-        if s.type == "object"
-          remaining_keys               -= (s.properties || {}).keys
-          patterns                     = (s.pattern_properties || {}).keys
-          remaining_keys               = remaining_keys.reject { |key| patterns.any? { |pattern| key =~ regexp(pattern) } }
-          nested_additional_properties = true if s.additional_properties
-        else
-          # If this is not allOf having array of objects inside, but e.g. having another anyOf/oneOf nested
-          remaining_keys.clear
-        end
-      end
-
       # If there are nested additionalProperties, we allow not defined extra properties and lean on the specific
-      # additionalProperties validation
-      if !nested_additional_properties && !remaining_keys.empty?
-        return [nil, OpenAPIParser::NotExistPropertyDefinition.new(remaining_keys, schema.object_reference)]
+      # additionalProperties validation.
+      # If this is not allOf having array of objects inside, but e.g. having another anyOf/oneOf nested,
+      # the properties are not checked here either.
+      return [coerced, nil] if schema.all_of.any? { |s| s.type != "object" || s.additional_properties }
+
+      remaining_keys = value.kind_of?(Hash) ? value.keys : []
+      schema.all_of.each do |s|
+        remaining_keys -= (s.properties || {}).keys
+        patterns        = (s.pattern_properties || {}).keys
+        remaining_keys  = remaining_keys.reject { |key| patterns.any? { |pattern| key =~ regexp(pattern) } }
       end
+      return [nil, OpenAPIParser::NotExistPropertyDefinition.new(remaining_keys, schema.object_reference)] unless remaining_keys.empty?
 
       [coerced, nil]
     end
