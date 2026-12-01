@@ -11,18 +11,14 @@ class OpenAPIParser::SchemaValidator
 
       # if any schema return error, it's not a valid all_of
       # Members with `type` go first, so that the other members see the coerced value.
-      steps = schema.all_of.partition(&:type).flatten.map do |s|
-        lambda do |input|
-          # We need to store the reference to all of, so we can perform strict check on allowed properties
-          validatable.validate_schema(
-            input,
-            s,
-            :parent_all_of => true,
-            parent_discriminator_schemas: keyword_args[:parent_discriminator_schemas] || []
-          )
-        end
-      end
-      coerced, err = validatable.validate_in_order(value, steps)
+      typed_members, untyped_members = schema.all_of.partition(&:type)
+      # We need to store the reference to all of, so we can perform strict check on allowed properties
+      coerced, err = validatable.validate_schemas_in_order(
+        value,
+        typed_members + untyped_members,
+        parent_all_of: true,
+        parent_discriminator_schemas: keyword_args[:parent_discriminator_schemas] || []
+      )
       return [nil, err] if err
 
       remaining_keys               = value.kind_of?(Hash) ? value.keys : []
