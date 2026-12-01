@@ -136,10 +136,11 @@ class OpenAPIParser::SchemaValidator
   def validate_in_order(value, steps)
     current = value
     steps.each do |step|
-      returned, err = step.call(json_value?(current) ? current : value)
+      current_is_json = json_value?(current)
+      returned, err = step.call(current_is_json ? current : value)
       return [nil, err] if err
 
-      current = returned if json_value?(current)
+      current = returned if current_is_json
     end
     [current, nil]
   end
@@ -193,7 +194,10 @@ class OpenAPIParser::SchemaValidator
     end
 
     def json_value?(value)
-      JSON_VALUE_CLASSES.any? { |klass| value.is_a?(klass) }
+      case value
+      when Hash, Array, String, Numeric, true, false, nil then true
+      else false
+      end
     end
 
     # `$ref` and the keywords next to it both apply. The one with `type` goes first,
