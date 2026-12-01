@@ -26,11 +26,18 @@ class OpenAPIParser::SchemaValidator
       value, err = check_enum_include(value, schema)
       return [nil, err] if err
 
-      value, err = pattern_validate(value, schema)
-      return [nil, err] if err
+      if schema.pattern
+        value, err = pattern_validate(value, schema)
+        return [nil, err] if err
+      end
 
-      value, err = validate_max_min_length(value, schema)
-      return [nil, err] if err
+      if schema.maxLength || schema.minLength
+        value, err = validate_max_min_length(value, schema)
+        return [nil, err] if err
+      end
+
+      # The checks below only check a value that has one of their formats.
+      return [value, nil] unless schema.format
 
       value, err = validate_email_format(value, schema)
       return [nil, err] if err
