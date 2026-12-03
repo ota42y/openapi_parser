@@ -41,7 +41,6 @@ class OpenAPIParser::SchemaValidator
 
   # Types to pick from for a schema without `type`. integer comes before
   # number so that an Integer is checked as an integer.
-  JSON_VALUE_CLASSES = [Hash, Array, String, Numeric, TrueClass, FalseClass, NilClass].freeze
   VALUE_TYPES = %w[object array string integer number boolean].freeze
   CONST_KEY = 'const'.freeze
 
@@ -53,6 +52,16 @@ class OpenAPIParser::SchemaValidator
     # @return [Object] coerced or original params
     def validate(value, schema, options)
       new(value, schema, options).validate_data
+    end
+
+    # @param [Object] value
+    # @return [Boolean] whether the value is one of the JSON types. A coerced
+    #   value of another class, like DateTime, is not.
+    def json_value?(value)
+      case value
+      when Hash, Array, String, Numeric, true, false, nil then true
+      else false
+      end
     end
   end
 
@@ -181,7 +190,7 @@ class OpenAPIParser::SchemaValidator
     def each_in_order(value, items)
       current = value
       items.each do |item|
-        current_is_json = json_value?(current)
+        current_is_json = OpenAPIParser::SchemaValidator.json_value?(current)
         returned, err = yield(current_is_json ? current : value, item)
         return [nil, err] if err
 
@@ -205,13 +214,6 @@ class OpenAPIParser::SchemaValidator
         copy
       else
         value
-      end
-    end
-
-    def json_value?(value)
-      case value
-      when Hash, Array, String, Numeric, true, false, nil then true
-      else false
       end
     end
 
