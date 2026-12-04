@@ -3,6 +3,7 @@ module OpenAPIParser
   class SchemaValidator
     class Base
       @coerce_value: bool | nil
+      @regexps: Hash[String, Regexp]
 
       attr_reader validatable: OpenAPIParser::SchemaValidator::Validatable
 
@@ -14,6 +15,7 @@ module OpenAPIParser
         ?candidate_schemas: Array[OpenAPIParser::Schemas::Schema] | nil,
         ?parent_discriminator_schemas: Array[OpenAPIParser::Schemas::Schema]
       ) -> [Object | nil, OpenAPIParser::OpenAPIError | nil]
+      private def regexp: (String pattern) -> Regexp
       private def discriminator_member_error: (
         OpenAPIParser::Schemas::Discriminator?,
         Object,

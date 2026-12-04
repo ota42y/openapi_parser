@@ -19,16 +19,10 @@ class OpenAPIParser::SchemaValidator
 
       # `then` sees the value coerced by `if`. A coerced value of another class,
       # like DateTime, is only the output form, so `then` checks the original value.
-      then_value = json_value?(if_value) ? if_value : value
+      then_value = OpenAPIParser::SchemaValidator.json_value?(if_value) ? if_value : value
       return [then_value, nil] unless schema.then_schema
 
       validatable.validate_schema(then_value, schema.then_schema)
     end
-
-    private
-
-      def json_value?(value)
-        OpenAPIParser::SchemaValidator::JSON_VALUE_CLASSES.any? { |klass| value.is_a?(klass) }
-      end
   end
 end

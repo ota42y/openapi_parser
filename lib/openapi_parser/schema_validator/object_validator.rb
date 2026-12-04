@@ -3,18 +3,20 @@ class OpenAPIParser::SchemaValidator
     include ::OpenAPIParser::SchemaValidator::Enumable
     include ::OpenAPIParser::SchemaValidator::PropertiesNumber
 
+    EMPTY_HASH = {}.freeze
+    EMPTY_ARRAY = [].freeze
+
     # @param [Hash] value
     # @param [OpenAPIParser::Schemas::Schema] schema
     # @param [Boolean] parent_all_of true if component is nested under allOf
     # @param [String, nil] discriminator_property_name discriminator.property_name to ignore checking additional_properties
-    def coerce_and_validate(value, schema, parent_all_of: false, parent_discriminator_schemas: [], discriminator_property_name: nil)
+    def coerce_and_validate(value, schema, parent_all_of: false, parent_discriminator_schemas: EMPTY_ARRAY, discriminator_property_name: nil)
       return OpenAPIParser::ValidateError.build_error_result(value, schema) unless value.kind_of?(Hash)
 
-      properties = schema.properties || {}
-      pattern_properties = schema.pattern_properties || {}
+      properties = schema.properties || EMPTY_HASH
+      pattern_properties = schema.pattern_properties
       additional_properties = schema.additional_properties
 
-      required_set = schema.required ? schema.required.to_set : Set.new
       remaining_keys = value.keys
 
       if schema.discriminator && schema.root.use_legacy_all_of_discriminator? && !parent_discriminator_schemas.include?(schema)
@@ -30,9 +32,10 @@ class OpenAPIParser::SchemaValidator
       property_names_error = check_property_names(value, schema)
       return [nil, property_names_error] if property_names_error
 
-      coerced_values = value.map do |name, v|
-        property_schemas = [properties[name], *matching_pattern_schemas(name, pattern_properties)].compact
-        coerced, err = if !property_schemas.empty?
+      coerced_values = {} if @coerce_value
+      value.each do |name, v|
+        property_schemas = property_schemas(name, properties, pattern_properties)
+        coerced, err = if property_schemas
                          remaining_keys.delete(name)
                          validate_property(v, property_schemas)
                        # TODO: better handling for parent_all_of with additional_properties
@@ -45,8 +48,7 @@ class OpenAPIParser::SchemaValidator
 
         return [nil, err] if err
 
-        required_set.delete(name)
-        [name, coerced]
+        coerced_values[name] = coerced if coerced_values
       end
 
       remaining_keys.delete(discriminator_property_name) if discriminator_property_name
@@ -56,12 +58,13 @@ class OpenAPIParser::SchemaValidator
         # additionalProperties are defined, we will validate using that
         return [nil, OpenAPIParser::NotExistPropertyDefinition.new(remaining_keys, schema.object_reference)]
       end
-      return [nil, OpenAPIParser::NotExistRequiredKey.new(required_set.to_a, schema.object_reference)] unless required_set.empty?
+      missing_keys = schema.required&.reject { |key| value.key?(key) }
+      return [nil, OpenAPIParser::NotExistRequiredKey.new(missing_keys.uniq, schema.object_reference)] if missing_keys && !missing_keys.empty?
 
       dependent_required_error = check_dependent_required(value, schema)
       return [nil, dependent_required_error] if dependent_required_error
 
-      value.merge!(coerced_values.to_h) if @coerce_value
+      value.merge!(coerced_values) if coerced_values
 
       value, err = check_enum_include(value, schema)
       return [nil, err] if err
@@ -89,19 +92,35 @@ class OpenAPIParser::SchemaValidator
       nil
     end
 
+    # The schemas in `properties` and `patternProperties` for a property.
+    # @param [String] name
+    # @param [Hash{String => OpenAPIParser::Schemas::Schema}] properties
+    # @param [Hash{String => OpenAPIParser::Schemas::Schema}, nil] pattern_properties
+    # @return [OpenAPIParser::Schemas::Schema, Array<OpenAPIParser::Schemas::Schema>, nil]
+    #   one schema, several schemas, or nil when no schema applies
+    def property_schemas(name, properties, pattern_properties)
+      property_schema = properties[name]
+      return property_schema if pattern_properties.nil? || pattern_properties.empty?
+
+      schemas = [property_schema, *matching_pattern_schemas(name, pattern_properties)].compact
+      schemas.empty? ? nil : schemas
+    end
+
     # @param [String] name
     # @param [Hash{String => OpenAPIParser::Schemas::Schema}] pattern_properties
     # @return [Array<OpenAPIParser::Schemas::Schema>] the schemas whose pattern matches the name
     def matching_pattern_schemas(name, pattern_properties)
       # Same regular expression handling as the pattern keyword (StringValidator#pattern_validate)
-      pattern_properties.select { |pattern, _| name =~ /#{pattern}/ }.values
+      pattern_properties.select { |pattern, _| name =~ regexp(pattern) }.values
     end
 
     # Check the value against each schema in turn, passing on the coerced value.
+    # @param [OpenAPIParser::Schemas::Schema, Array<OpenAPIParser::Schemas::Schema>] schemas
     # @return [Array] coerced value and error
     def validate_property(value, schemas)
-      steps = schemas.map { |s| ->(current) { validatable.validate_schema(current, s) } }
-      validatable.validate_in_order(value, steps)
+      return validatable.validate_schema(value, schemas) unless schemas.is_a?(Array)
+
+      validatable.validate_schemas_in_order(value, schemas)
     end
 
     # @return [OpenAPIParser::NotExistDependentRequiredKey, nil]

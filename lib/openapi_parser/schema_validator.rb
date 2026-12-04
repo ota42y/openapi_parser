@@ -41,8 +41,8 @@ class OpenAPIParser::SchemaValidator
 
   # Types to pick from for a schema without `type`. integer comes before
   # number so that an Integer is checked as an integer.
-  JSON_VALUE_CLASSES = [Hash, Array, String, Numeric, TrueClass, FalseClass, NilClass].freeze
   VALUE_TYPES = %w[object array string integer number boolean].freeze
+  CONST_KEY = 'const'.freeze
 
   class << self
     # validate schema data
@@ -52,6 +52,16 @@ class OpenAPIParser::SchemaValidator
     # @return [Object] coerced or original params
     def validate(value, schema, options)
       new(value, schema, options).validate_data
+    end
+
+    # @param [Object] value
+    # @return [Boolean] whether the value is one of the JSON types. A coerced
+    #   value of another class, like DateTime, is not.
+    def json_value?(value)
+      case value
+      when Hash, Array, String, Numeric, true, false, nil then true
+      else false
+      end
     end
   end
 
@@ -83,18 +93,19 @@ class OpenAPIParser::SchemaValidator
     return [value, nil] unless schema
     return validate_schema_with_ref(value, schema, **keyword_args) if schema.is_a?(OpenAPIParser::Schemas::SchemaWithRef)
 
-    # 3.1: a boolean schema accepts (`true`) or rejects (`false`) any value,
-    # including null.
     if schema.respond_to?(:raw_schema)
-      return [value, nil] if schema.raw_schema == true
-      return [nil, OpenAPIParser::FalseSchemaError.new(schema.object_reference)] if schema.raw_schema == false
-    end
+      raw_schema = schema.raw_schema
+      # 3.1: a boolean schema accepts (`true`) or rejects (`false`) any value,
+      # including null.
+      return [value, nil] if raw_schema == true
+      return [nil, OpenAPIParser::FalseSchemaError.new(schema.object_reference)] if raw_schema == false
 
-    # 3.1: `const` pins the value to exactly that constant. Checked before
-    # type dispatch so it applies uniformly across primitives. Detection
-    # uses raw_schema so an intentional `const: null` is honored.
-    if schema.respond_to?(:raw_schema) && schema.raw_schema.is_a?(Hash) && schema.raw_schema.key?('const')
-      return [nil, OpenAPIParser::ValidateError.new(value, "const #{schema.const.inspect}", schema.object_reference)] if value != schema.const
+      # 3.1: `const` pins the value to exactly that constant. Checked before
+      # type dispatch so it applies uniformly across primitives. Detection
+      # uses raw_schema so an intentional `const: null` is honored.
+      if raw_schema.is_a?(Hash) && raw_schema.key?(CONST_KEY) && value != schema.const
+        return [nil, OpenAPIParser::ValidateError.new(value, "const #{schema.const.inspect}", schema.object_reference)]
+      end
     end
 
     # `not` rejects a value that is valid against its schema.
@@ -132,14 +143,15 @@ class OpenAPIParser::SchemaValidator
   # @param [Array<Proc>] steps each takes a value and returns coerced value and error
   # @return [Array] coerced value and error
   def validate_in_order(value, steps)
-    current = value
-    steps.each do |step|
-      returned, err = step.call(json_value?(current) ? current : value)
-      return [nil, err] if err
+    each_in_order(value, steps) { |input, step| step.call(input) }
+  end
 
-      current = returned if json_value?(current)
-    end
-    [current, nil]
+  # validate_in_order for schemas, each checked with validate_schema.
+  # @param [Object] value
+  # @param [Array<OpenAPIParser::Schemas::Schema>] schemas
+  # @return [Array] coerced value and error
+  def validate_schemas_in_order(value, schemas, **keyword_args)
+    each_in_order(value, schemas) { |input, s| validate_schema(input, s, **keyword_args) }
   end
 
   # Validate a value with a check that can fail without failing the whole
@@ -172,6 +184,21 @@ class OpenAPIParser::SchemaValidator
 
   private
 
+    # The loop of validate_in_order. The block checks the input with an item
+    # and returns coerced value and error.
+    # @return [Array] coerced value and error
+    def each_in_order(value, items)
+      current = value
+      items.each do |item|
+        current_is_json = OpenAPIParser::SchemaValidator.json_value?(current)
+        returned, err = yield(current_is_json ? current : value, item)
+        return [nil, err] if err
+
+        current = returned if current_is_json
+      end
+      [current, nil]
+    end
+
     # Copy the Hashes and Arrays at every level with dup, which keeps their
     # classes. Other values are shared, because coercion replaces them rather
     # than changing them.
@@ -190,10 +217,6 @@ class OpenAPIParser::SchemaValidator
       end
     end
 
-    def json_value?(value)
-      JSON_VALUE_CLASSES.any? { |klass| value.is_a?(klass) }
-    end
-
     # `$ref` and the keywords next to it both apply. The one with `type` goes first,
     # so that the other sees the coerced value.
     # @return [Array] coerced value and error
@@ -201,10 +224,8 @@ class OpenAPIParser::SchemaValidator
       target = schema.ref_target
       return validate_schema(value, schema.ref_siblings, **keyword_args) unless target.is_a?(OpenAPIParser::Schemas::Schema)
 
-      steps = [target, schema.ref_siblings].partition(&:type).flatten.map do |s|
-        ->(input) { validate_schema(input, s, **keyword_args) }
-      end
-      validate_in_order(value, steps)
+      schemas = [target, schema.ref_siblings].partition(&:type).flatten
+      validate_schemas_in_order(value, schemas, **keyword_args)
     end
 
     # @return [Array<OpenAPIParser::SchemaValidator::Base>]
