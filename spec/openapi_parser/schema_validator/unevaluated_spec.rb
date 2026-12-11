@@ -44,8 +44,28 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when the properties come from a $ref' do
-      it 'counts the properties of the referenced schema'
-      it 'counts the properties next to the $ref'
+      let(:schemas) do
+        {
+          'Base' => { 'properties' => { 'name' => { 'type' => 'string' } } },
+          'Target' => {
+            '$ref' => '#/components/schemas/Base',
+            'properties' => { 'age' => { 'type' => 'integer' } },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts the properties of the referenced schema' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
+
+      it 'counts the properties next to the $ref' do
+        expect { validate({ 'age' => 3, 'extra' => 1 }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: extra$/,
+        )
+      end
     end
 
     context 'when it is a schema' do

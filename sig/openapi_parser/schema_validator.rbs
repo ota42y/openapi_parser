@@ -38,6 +38,8 @@ module OpenAPIParser
     private
     @unevaluated_record: OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
     @entering_owner: OpenAPIParser::Schemas::Schema?
+    def validate_ref_siblings: (Object value, OpenAPIParser::Schemas::Schema siblings, **untyped) -> [Object, OpenAPIParser::validate_error]
+    def unevaluated_owner?: (OpenAPIParser::Schemas::Schema schema) -> bool
     def entering_owner?: (OpenAPIParser::Schemas::Schema schema) -> bool
     def validate_unevaluated_owner: (Object value, OpenAPIParser::Schemas::Schema schema, **untyped) -> [Object, OpenAPIParser::validate_error]
     def check_unevaluated: (Object value, Object coerced, OpenAPIParser::Schemas::Schema schema, OpenAPIParser::SchemaValidator::Unevaluated::Evaluated record) -> [Object, OpenAPIParser::validate_error]
