@@ -332,8 +332,10 @@ class OpenAPIParser::SchemaValidator
         target.each_index do |idx|
           next if record.item?(idx)
 
-          _, err = validate_schema(target[idx], sub_schema)
+          v, err = validate_schema(target[idx], sub_schema)
           return [nil, err] if err
+
+          target[idx] = v if @coerce_value
         end
       end
 

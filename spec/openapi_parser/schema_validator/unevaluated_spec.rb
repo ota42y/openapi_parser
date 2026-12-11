@@ -611,7 +611,19 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when coerce_value is enabled' do
-      it 'coerces the other items with the schema'
+      let(:options) { ::OpenAPIParser::SchemaValidator::Options.new(coerce_value: true) }
+      let(:schemas) do
+        {
+          'Target' => {
+            'prefixItems' => [{ 'type' => 'string' }],
+            'unevaluatedItems' => { 'type' => 'integer' },
+          },
+        }
+      end
+
+      it 'coerces the other items with the schema' do
+        expect(validate(['1', '3'])).to eq ['1', 3]
+      end
     end
 
     context 'with a 3.0 document' do
