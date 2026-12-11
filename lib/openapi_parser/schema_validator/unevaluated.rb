@@ -54,6 +54,10 @@ class OpenAPIParser::SchemaValidator
         @properties || EMPTY
       end
 
+      def items
+        @items || EMPTY
+      end
+
       def all_properties?
         @all_properties
       end
@@ -65,6 +69,7 @@ class OpenAPIParser::SchemaValidator
       # @param [Evaluated] other
       def merge!(other)
         (@properties ||= Set.new).merge(other.properties) unless other.properties.empty?
+        (@items ||= Set.new).merge(other.items) unless other.items.empty?
         @all_properties ||= other.all_properties?
         @all_items ||= other.all_items?
         self

@@ -90,6 +90,7 @@ module OpenAPIParser
         def property?: (String name) -> bool
         def item?: (Integer index) -> bool
         def properties: -> Set[String]
+        def items: -> Set[Integer]
         def all_properties?: -> bool
         def all_items?: -> bool
         def merge!: (Evaluated other) -> self

@@ -561,7 +561,12 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
         expect(validate(value)).to eq value
       end
 
-      it 'does not count the items of a member that fails'
+      it 'does not count the items of a member that fails' do
+        expect { validate(['Ann', 'Bob']) }.to raise_error(
+          OpenAPIParser::ValidateError,
+          /unevaluatedItems expected integer, but received String: "Bob"/,
+        )
+      end
     end
 
     context 'when the array is nested' do
