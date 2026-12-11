@@ -16,24 +16,8 @@ class OpenAPIParser::SchemaValidator
       value, err = validate_contains(value, schema)
       return [nil, err] if err
 
-      # 3.1: prefixItems positionally validates the leading N elements.
-      # Elements past the prefix fall back to schema.items, matching how
-      # JSON Schema 2020-12 layers the two keywords.
-      prefix_schemas = schema.prefix_items || []
-      items_schema = schema.items
-      record = validatable.suspend_unevaluated
-      begin
-      coerced_values = value.each_with_index.map do |v, idx|
-        sub_schema = prefix_schemas[idx] || items_schema
-        coerced, err = validatable.validate_schema(v, sub_schema)
-        return [nil, err] if err
-
-        coerced
-      end
-      ensure
-        validatable.resume_unevaluated(record)
-      end
-      record_evaluated_items(record, value, prefix_schemas, items_schema) if record
+      coerced_values, err = validate_items(value, schema)
+      return [nil, err] if err
 
       value.each_index { |idx| value[idx] = coerced_values[idx] } if @coerce_value
 
@@ -57,21 +41,11 @@ class OpenAPIParser::SchemaValidator
     # The count must be at least `minContains` and at most `maxContains`.
     # Without `minContains`, at least one item must match.
     # It only checks the items, so the values it coerces are dropped.
-    # 3.1: it evaluates the items that match.
     def validate_contains(value, schema)
       contains_schema = schema.contains
       return [value, nil] unless contains_schema.is_a?(OpenAPIParser::Schemas::Schema)
 
-      record = validatable.suspend_unevaluated
-      begin
-      count = value.each_index.count do |idx|
-        _, err = validatable.validate_trial(value[idx], contains_schema)
-        record&.add_item(idx) if err.nil?
-        err.nil?
-      end
-      ensure
-        validatable.resume_unevaluated(record)
-      end
+      count = count_contains(value, contains_schema)
 
       min = schema.minContains
       max = schema.maxContains
@@ -80,6 +54,42 @@ class OpenAPIParser::SchemaValidator
       return [nil, OpenAPIParser::NotContains.new(value, schema.object_reference)] if count.zero? && !non_negative_integer?(min)
 
       [value, nil]
+    end
+
+    # 3.1: prefixItems positionally validates the leading N elements.
+    # Elements past the prefix fall back to schema.items, matching how
+    # JSON Schema 2020-12 layers the two keywords.
+    # The items are other values, so recording for unevaluatedItems stops
+    # while they are checked. The offsets they cover are recorded instead.
+    # @return [Array] coerced items and error
+    def validate_items(value, schema)
+      prefix_schemas = schema.prefix_items || []
+      items_schema = schema.items
+      record = validatable.suspend_unevaluated
+      coerced_values = value.each_with_index.map do |v, idx|
+        coerced, err = validatable.validate_schema(v, prefix_schemas[idx] || items_schema)
+        return [nil, err] if err
+
+        coerced
+      end
+      record_evaluated_items(record, value, prefix_schemas, items_schema) if record
+      [coerced_values, nil]
+    ensure
+      validatable.resume_unevaluated(record)
+    end
+
+    # The number of items valid against the schema of `contains`.
+    # 3.1: it evaluates those items. They are other values, so recording for
+    # unevaluatedItems stops while they are checked.
+    def count_contains(value, contains_schema)
+      record = validatable.suspend_unevaluated
+      value.each_index.count do |idx|
+        _, err = validatable.validate_trial(value[idx], contains_schema)
+        record&.add_item(idx) if err.nil?
+        err.nil?
+      end
+    ensure
+      validatable.resume_unevaluated(record)
     end
 
     # 3.1: `prefixItems` evaluates the items it covers, and `items` the rest.
