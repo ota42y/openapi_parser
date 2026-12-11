@@ -254,12 +254,49 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when the object is nested' do
-      it 'does not check the properties of the nested object'
-      it 'checks the nested object with its own unevaluatedProperties'
+      let(:schemas) do
+        {
+          'Target' => {
+            'properties' => {
+              'open' => { 'properties' => { 'name' => { 'type' => 'string' } } },
+              'closed' => { 'properties' => { 'name' => { 'type' => 'string' } }, 'unevaluatedProperties' => false },
+            },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'does not check the properties of the nested object' do
+        value = { 'open' => { 'name' => 'Ann', 'age' => 3 } }
+        expect(validate(value)).to eq value
+      end
+
+      it 'checks the nested object with its own unevaluatedProperties' do
+        expect { validate({ 'closed' => { 'name' => 'Ann', 'age' => 3 } }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          %r{#/components/schemas/Target/properties/closed does not define properties: age},
+        )
+      end
     end
 
     context 'when a cousin has unevaluatedProperties' do
-      it 'does not count the properties evaluated by the other allOf members'
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [
+              { 'properties' => { 'name' => { 'type' => 'string' } } },
+              { 'unevaluatedProperties' => false },
+            ],
+          },
+        }
+      end
+
+      it 'does not count the properties evaluated by the other allOf members' do
+        expect { validate({ 'name' => 'Ann' }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          %r{#/components/schemas/Target/allOf/1 does not define properties: name},
+        )
+      end
     end
 
     context 'when an inner schema has unevaluatedProperties' do
