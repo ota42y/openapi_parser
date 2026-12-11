@@ -1,0 +1,140 @@
+require_relative '../../spec_helper'
+
+RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
+  let(:options) { ::OpenAPIParser::SchemaValidator::Options.new }
+  let(:openapi_version) { '3.1.0' }
+  let(:root) do
+    raw = {
+      'openapi' => openapi_version,
+      'info' => { 'title' => 'test', 'version' => '1.0' },
+      'paths' => {},
+      'components' => { 'schemas' => schemas },
+    }
+    OpenAPIParser.parse(raw, strict_reference_validation: true)
+  end
+  let(:schema) { root.components.schemas['Target'] }
+
+  def validate(value, validate_options = options)
+    OpenAPIParser::SchemaValidator.validate(value, schema, validate_options)
+  end
+
+  describe 'unevaluatedProperties' do
+    context 'when false closes an object built with allOf' do
+      it 'accepts the properties from allOf and next to it'
+      it 'rejects a property that no keyword evaluated'
+    end
+
+    context 'when the properties come from a $ref' do
+      it 'counts the properties of the referenced schema'
+      it 'counts the properties next to the $ref'
+    end
+
+    context 'when it is a schema' do
+      it 'checks the other properties with the schema'
+      it 'does not check the evaluated properties with the schema'
+    end
+
+    context 'when it is true' do
+      it 'accepts any other property'
+    end
+
+    context 'when anyOf is used' do
+      it 'counts the properties of every member that passes'
+      it 'does not count the properties of a member that fails'
+    end
+
+    context 'when oneOf is used' do
+      it 'counts the properties of the member that passes'
+    end
+
+    context 'when if, then and else are used' do
+      it 'counts the properties of if and then when if passes'
+      it 'counts the properties of else, but not of if, when if fails'
+    end
+
+    context 'when dependentSchemas is used' do
+      it 'counts the properties of the schema for a property in the object'
+      it 'does not count the properties of the schema for a property not in the object'
+    end
+
+    context 'when patternProperties or additionalProperties is used' do
+      it 'counts the properties that match patternProperties'
+      it 'counts every property with additionalProperties'
+    end
+
+    context 'when the object is nested' do
+      it 'does not check the properties of the nested object'
+      it 'checks the nested object with its own unevaluatedProperties'
+    end
+
+    context 'when a cousin has unevaluatedProperties' do
+      it 'does not count the properties evaluated by the other allOf members'
+    end
+
+    context 'when an inner schema has unevaluatedProperties' do
+      it 'counts every property for the outer one'
+    end
+
+    context 'when not is used' do
+      it 'does not count the properties in not'
+    end
+
+    context 'when a check for the same value fails inside an anyOf member that passes' do
+      it 'does not count the properties of the failed check'
+    end
+
+    context 'when the schema is recursive' do
+      it 'does not count the properties of the child object for the parent'
+    end
+
+    context 'when coerce_value is enabled' do
+      it 'coerces the other properties with the schema'
+      it 'keeps the value coerced by the first anyOf member that passes'
+      it 'counts a later anyOf member that passes without changing the value'
+    end
+
+    context 'with a 3.0 document' do
+      it 'checks the keyword in the same way'
+    end
+
+    context 'with the discriminator of a 3.0 document' do
+      it 'counts the properties of the mapped schema'
+    end
+  end
+
+  describe 'unevaluatedItems' do
+    context 'when false closes an array with prefixItems' do
+      it 'accepts the items covered by prefixItems'
+      it 'rejects an item after them'
+    end
+
+    context 'when items is given' do
+      it 'counts every item'
+    end
+
+    context 'when it is a schema' do
+      it 'checks the other items with the schema'
+    end
+
+    context 'when contains is used' do
+      it 'counts the items that match contains'
+    end
+
+    context 'when anyOf is used' do
+      it 'counts the items of every member that passes'
+      it 'does not count the items of a member that fails'
+    end
+
+    context 'when the array is nested' do
+      it 'does not check the items of the nested array'
+    end
+
+    context 'when coerce_value is enabled' do
+      it 'coerces the other items with the schema'
+    end
+
+    context 'with a 3.0 document' do
+      it 'checks the keyword in the same way'
+    end
+  end
+end
