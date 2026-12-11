@@ -92,7 +92,19 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when it is true' do
-      it 'accepts any other property'
+      let(:schemas) do
+        {
+          'Target' => {
+            'properties' => { 'name' => { 'type' => 'string' } },
+            'unevaluatedProperties' => true,
+          },
+        }
+      end
+
+      it 'accepts any other property' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when anyOf is used' do
