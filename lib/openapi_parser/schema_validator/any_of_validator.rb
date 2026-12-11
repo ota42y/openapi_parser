@@ -28,8 +28,9 @@ class OpenAPIParser::SchemaValidator
 
     private
 
-      # 3.1: for unevaluatedProperties, every member that passes counts, not
-      # only the first. The others are only tried, so the value is not changed.
+      # 3.1: for unevaluatedProperties and unevaluatedItems, every member that
+      # passes counts, not only the first. The others are only tried, so the
+      # value is not changed.
       def record_passed_members(value, schema, first)
         return unless validatable.unevaluated_record
 

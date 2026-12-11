@@ -76,7 +76,7 @@ class OpenAPIParser::SchemaValidator
     @coerce_value = options.coerce_value
     @datetime_coerce_class = options.datetime_coerce_class
     @date_coerce_class = options.date_coerce_class
-    # 3.1: what the checks of the current unevaluatedProperties owner recorded
+    # 3.1: what the checks of the current unevaluatedProperties / unevaluatedItems owner recorded
     @unevaluated_record = nil
     @entering_owner = nil
   end
@@ -95,12 +95,13 @@ class OpenAPIParser::SchemaValidator
   # @param [OpenAPIParser::Schemas::Schema] schema
   def validate_schema(value, schema, **keyword_args)
     return [value, nil] unless schema
+
     if schema.is_a?(OpenAPIParser::Schemas::SchemaWithRef)
       return validate_unevaluated_owner(value, schema, **keyword_args) if unevaluated_owner?(schema.ref_siblings) && !entering_owner?(schema)
 
       return validate_schema_with_ref(value, schema, **keyword_args)
     end
-    # 3.1: a schema with unevaluatedProperties
+    # 3.1: a schema with unevaluatedProperties or unevaluatedItems
     return validate_unevaluated_owner(value, schema, **keyword_args) if unevaluated_owner?(schema) && !entering_owner?(schema)
 
     if schema.respond_to?(:raw_schema)
@@ -129,9 +130,9 @@ class OpenAPIParser::SchemaValidator
     validate_without_composition(value, schema, **keyword_args)
   end
 
-  # 3.1: the property names evaluated for the value being checked, while a
-  # schema with unevaluatedProperties applies to it. nil when no such schema
-  # applies to the value.
+  # 3.1: the property names and item offsets evaluated for the value being
+  # checked, while a schema with unevaluatedProperties or unevaluatedItems
+  # applies to it. nil when no such schema applies to the value.
   # @return [OpenAPIParser::SchemaValidator::Unevaluated::Evaluated, nil]
   attr_reader :unevaluated_record
 
@@ -190,9 +191,9 @@ class OpenAPIParser::SchemaValidator
   # unchanged. Pass the result of the check that is used to adopt.
   # @param [Object] value
   # @param [OpenAPIParser::Schemas::Schema] schema
-  # 3.1: while an unevaluatedProperties owner is checked, the check records
-  # what it evaluated into an Evaluated of its own, added to the current one
-  # only when it passes.
+  # 3.1: while an unevaluatedProperties / unevaluatedItems owner is checked,
+  # the check records what it evaluated into an Evaluated of its own, added
+  # to the current one only when it passes.
   # @return [Array] coerced value and error
   def validate_trial(value, schema)
     outer = @unevaluated_record
@@ -260,8 +261,8 @@ class OpenAPIParser::SchemaValidator
     def validate_schema_with_ref(value, schema, **keyword_args)
       target = schema.ref_target
       siblings = schema.ref_siblings
-      # unevaluatedProperties next to `$ref` is checked for the whole schema,
-      # so that it sees what `$ref` evaluated.
+      # unevaluatedProperties and unevaluatedItems next to `$ref` are checked
+      # for the whole schema, so that they see what `$ref` evaluated.
       return validate_ref_siblings(value, siblings, **keyword_args) unless target.is_a?(OpenAPIParser::Schemas::Schema)
 
       schemas = [target, siblings].partition(&:type).flatten
@@ -282,7 +283,7 @@ class OpenAPIParser::SchemaValidator
     end
 
     # The owner itself is checked with validate_schema once more, without
-    # starting another check of unevaluatedProperties.
+    # starting another check of unevaluatedProperties and unevaluatedItems.
     def entering_owner?(schema)
       return false unless @entering_owner.equal?(schema)
 
@@ -291,8 +292,8 @@ class OpenAPIParser::SchemaValidator
     end
 
     # 3.1: check the other keywords while recording what they evaluate, then
-    # the properties that they did not evaluate. When it passes, the owner has
-    # evaluated them all, for an owner outside it for the same value.
+    # the properties and items that they did not evaluate. When it passes,
+    # the owner has evaluated them all, for an owner outside it for the same value.
     # @return [Array] coerced value and error
     def validate_unevaluated_owner(value, schema, **keyword_args)
       outer = @unevaluated_record

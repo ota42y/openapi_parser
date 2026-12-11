@@ -3,15 +3,17 @@ require 'set'
 class OpenAPIParser::SchemaValidator
   # 3.1: `unevaluatedProperties` and `unevaluatedItems`.
   module Unevaluated
-    # The property names that the keywords evaluated, while a schema with
-    # `unevaluatedProperties` (the owner) is checked for a value.
-    # ObjectValidator adds what it covers. A check that can fail without
-    # failing the whole value, like an `anyOf` member, adds to an Evaluated of
-    # its own, which is merged only when it passes (SchemaValidator#validate_trial).
+    # The property names and item offsets that the keywords evaluated, while a
+    # schema with `unevaluatedProperties` or `unevaluatedItems` (the owner) is
+    # checked for a value. ObjectValidator and ArrayValidator add what they
+    # cover. A check that can fail without failing the whole value, like an
+    # `anyOf` member, adds to an Evaluated of its own, which is merged only when
+    # it passes (SchemaValidator#validate_trial).
     # Other checks for the same value, like allOf members, `$ref`, `then`,
     # `else`, `dependentSchemas` and the schema a discriminator picks, add
     # directly: when they fail, the value fails up to such a check or the
     # owner, and their additions are dropped with it.
+    # The Sets are made only when something is added.
     class Evaluated
       EMPTY = Set.new.freeze
 
