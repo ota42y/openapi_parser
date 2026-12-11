@@ -126,7 +126,12 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
         expect(validate(value)).to eq value
       end
 
-      it 'does not count the properties of a member that fails'
+      it 'does not count the properties of a member that fails' do
+        expect { validate({ 'name' => 'Ann', 'email' => 'ann@example.com' }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: email$/,
+        )
+      end
     end
 
     context 'when oneOf is used' do

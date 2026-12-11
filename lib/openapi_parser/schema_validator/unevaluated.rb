@@ -5,8 +5,12 @@ class OpenAPIParser::SchemaValidator
   module Unevaluated
     # The property names that the keywords evaluated, while a schema with
     # `unevaluatedProperties` (the owner) is checked for a value.
-    # ObjectValidator adds what it covers.
+    # ObjectValidator adds what it covers. A check that can fail without
+    # failing the whole value, like an `anyOf` member, adds to an Evaluated of
+    # its own, which is merged only when it passes (SchemaValidator#validate_trial).
     class Evaluated
+      EMPTY = Set.new.freeze
+
       def initialize
         @properties = nil
       end
@@ -19,6 +23,16 @@ class OpenAPIParser::SchemaValidator
       # @param [String] name
       def property?(name)
         !@properties.nil? && @properties.include?(name)
+      end
+
+      def properties
+        @properties || EMPTY
+      end
+
+      # @param [Evaluated] other
+      def merge!(other)
+        (@properties ||= Set.new).merge(other.properties) unless other.properties.empty?
+        self
       end
     end
   end

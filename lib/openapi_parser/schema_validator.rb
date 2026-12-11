@@ -176,11 +176,18 @@ class OpenAPIParser::SchemaValidator
   # unchanged. Pass the result of the check that is used to adopt.
   # @param [Object] value
   # @param [OpenAPIParser::Schemas::Schema] schema
+  # 3.1: while an unevaluatedProperties owner is checked, the check records
+  # what it evaluated into an Evaluated of its own, added to the current one
+  # only when it passes.
   # @return [Array] coerced value and error
   def validate_trial(value, schema)
-    return validate_schema(value, schema) unless @coerce_value
-
-    validate_schema(copy_containers(value), schema)
+    outer = @unevaluated_record
+    @unevaluated_record = Unevaluated::Evaluated.new if outer
+    coerced, err = @coerce_value ? validate_schema(copy_containers(value), schema) : validate_schema(value, schema)
+    outer.merge!(@unevaluated_record) if outer && err.nil?
+    [coerced, err]
+  ensure
+    @unevaluated_record = outer
   end
 
   # Write the result of a used trial back into the value, as a passed check

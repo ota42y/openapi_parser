@@ -73,10 +73,13 @@ module OpenAPIParser
   class SchemaValidator
     module Unevaluated
       class Evaluated
+        EMPTY: Set[untyped]
         @properties: Set[String]?
         def initialize: -> void
         def add_property: (String name) -> void
         def property?: (String name) -> bool
+        def properties: -> Set[String]
+        def merge!: (Evaluated other) -> self
       end
     end
   end
