@@ -21,13 +21,17 @@ class OpenAPIParser::SchemaValidator
       # JSON Schema 2020-12 layers the two keywords.
       prefix_schemas = schema.prefix_items || []
       items_schema = schema.items
-      record = validatable.unevaluated_record
+      record = validatable.suspend_unevaluated
+      begin
       coerced_values = value.each_with_index.map do |v, idx|
         sub_schema = prefix_schemas[idx] || items_schema
         coerced, err = validatable.validate_schema(v, sub_schema)
         return [nil, err] if err
 
         coerced
+      end
+      ensure
+        validatable.resume_unevaluated(record)
       end
       record_evaluated_items(record, value, prefix_schemas, items_schema) if record
 

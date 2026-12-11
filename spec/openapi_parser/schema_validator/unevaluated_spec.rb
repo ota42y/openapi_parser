@@ -570,7 +570,30 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when the array is nested' do
-      it 'does not check the items of the nested array'
+      let(:schemas) do
+        {
+          'Target' => {
+            'prefixItems' => [{ 'type' => 'array', 'items' => { 'type' => 'integer' } }],
+            'unevaluatedItems' => false,
+          },
+        }
+      end
+
+      it 'does not check the items of the nested array' do
+        value = [[1, 2]]
+        expect(validate(value)).to eq value
+      end
+
+      it 'does not count the items of the nested array for the outer one' do
+        expect { validate([[1, 2], 3]) }.to raise_error(
+          OpenAPIParser::FalseSchemaError,
+          %r{#/components/schemas/Target/unevaluatedItems},
+        )
+      end
+
+      context 'when the nested array matches contains' do
+        it 'does not count the items of the nested array for the outer one'
+      end
     end
 
     context 'when coerce_value is enabled' do
