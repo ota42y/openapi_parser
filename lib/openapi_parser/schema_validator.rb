@@ -318,10 +318,12 @@ class OpenAPIParser::SchemaValidator
       target = OpenAPIParser::SchemaValidator.json_value?(coerced) ? coerced : value
 
       if (sub_schema = owner.unevaluated_properties) && target.is_a?(Hash)
-        names = target.keys.reject { |name| record.property?(name) }
-        return [nil, OpenAPIParser::NotExistPropertyDefinition.new(names, owner.object_reference)] if sub_schema.raw_schema == false && !names.empty?
+        # Usually every property is evaluated, so the Array is made only when one is not.
+        names = nil
+        target.each_key { |name| (names ||= []) << name unless record.property?(name) }
+        return [nil, OpenAPIParser::NotExistPropertyDefinition.new(names, owner.object_reference)] if names && sub_schema.raw_schema == false
 
-        names.each do |name|
+        names&.each do |name|
           v, err = validate_schema(target[name], sub_schema)
           return [nil, err] if err
 
