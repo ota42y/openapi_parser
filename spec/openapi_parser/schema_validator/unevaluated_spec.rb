@@ -627,7 +627,22 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'with a 3.0 document' do
-      it 'checks the keyword in the same way'
+      let(:openapi_version) { '3.0.3' }
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'type' => 'array', 'minItems' => 1 }],
+            'unevaluatedItems' => false,
+          },
+        }
+      end
+
+      it 'checks the keyword in the same way' do
+        expect { validate([1]) }.to raise_error(
+          OpenAPIParser::FalseSchemaError,
+          %r{#/components/schemas/Target/unevaluatedItems},
+        )
+      end
     end
   end
 end
