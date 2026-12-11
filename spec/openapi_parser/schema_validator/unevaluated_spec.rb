@@ -135,22 +135,107 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when oneOf is used' do
-      it 'counts the properties of the member that passes'
+      let(:schemas) do
+        {
+          'Target' => {
+            'oneOf' => [
+              { 'properties' => { 'name' => { 'type' => 'string' } }, 'required' => ['name'] },
+              { 'properties' => { 'age' => { 'type' => 'integer' } }, 'required' => ['age'] },
+            ],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts the properties of the member that passes' do
+        value = { 'name' => 'Ann' }
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when if, then and else are used' do
-      it 'counts the properties of if and then when if passes'
-      it 'counts the properties of else, but not of if, when if fails'
+      let(:schemas) do
+        {
+          'Target' => {
+            'if' => { 'properties' => { 'kind' => { 'const' => 'card' } }, 'required' => ['kind'] },
+            'then' => { 'properties' => { 'card_number' => { 'type' => 'string' } } },
+            'else' => { 'properties' => { 'account_number' => { 'type' => 'string' } } },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts the properties of if and then when if passes' do
+        value = { 'kind' => 'card', 'card_number' => '1' }
+        expect(validate(value)).to eq value
+      end
+
+      it 'counts the properties of else, but not of if, when if fails' do
+        expect { validate({ 'kind' => 'bank', 'account_number' => '1' }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: kind$/,
+        )
+      end
     end
 
     context 'when dependentSchemas is used' do
-      it 'counts the properties of the schema for a property in the object'
-      it 'does not count the properties of the schema for a property not in the object'
+      let(:schemas) do
+        {
+          'Target' => {
+            'properties' => { 'name' => { 'type' => 'string' } },
+            'dependentSchemas' => {
+              'card_number' => { 'properties' => { 'card_number' => { 'type' => 'string' }, 'expiry' => { 'type' => 'string' } } },
+            },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts the properties of the schema for a property in the object' do
+        value = { 'name' => 'Ann', 'card_number' => '1', 'expiry' => '12/30' }
+        expect(validate(value)).to eq value
+      end
+
+      it 'does not count the properties of the schema for a property not in the object' do
+        expect { validate({ 'name' => 'Ann', 'expiry' => '12/30' }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: expiry$/,
+        )
+      end
     end
 
-    context 'when patternProperties or additionalProperties is used' do
-      it 'counts the properties that match patternProperties'
+    context 'when patternProperties is used' do
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'patternProperties' => { '^x-' => { 'type' => 'string' } } }],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts the properties that match patternProperties' do
+        value = { 'x-note' => 'hi' }
+        expect(validate(value)).to eq value
+      end
+    end
+
+    context 'when additionalProperties is a schema' do
+      let(:schemas) do
+        {
+          'Target' => {
+            'properties' => { 'name' => { 'type' => 'string' } },
+            'additionalProperties' => { 'type' => 'integer' },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
       it 'counts every property with additionalProperties'
+    end
+
+    context 'when additionalProperties is true' do
+      it 'counts every property, unlike when additionalProperties is not given'
     end
 
     context 'when the object is nested' do
