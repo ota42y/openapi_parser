@@ -471,8 +471,26 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
 
   describe 'unevaluatedItems' do
     context 'when false closes an array with prefixItems' do
-      it 'accepts the items covered by prefixItems'
-      it 'rejects an item after them'
+      let(:schemas) do
+        {
+          'Target' => {
+            'prefixItems' => [{ 'type' => 'string' }, { 'type' => 'integer' }],
+            'unevaluatedItems' => false,
+          },
+        }
+      end
+
+      it 'accepts the items covered by prefixItems' do
+        value = ['Ann', 3]
+        expect(validate(value)).to eq value
+      end
+
+      it 'rejects an item after them' do
+        expect { validate(['Ann', 3, true]) }.to raise_error(
+          OpenAPIParser::FalseSchemaError,
+          %r{#/components/schemas/Target/unevaluatedItems},
+        )
+      end
     end
 
     context 'when items is given' do

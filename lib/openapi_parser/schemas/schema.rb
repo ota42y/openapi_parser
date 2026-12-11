@@ -160,6 +160,10 @@ module OpenAPIParser::Schemas
     #   @return [Schema, nil] schema for the properties that no other keyword evaluated (OpenAPI 3.1+)
     openapi_attr_object :unevaluated_properties, Schema, reference: true, schema_key: :unevaluatedProperties
 
+    # @!attribute [r] unevaluated_items
+    #   @return [Schema, nil] schema for the items that no other keyword evaluated (OpenAPI 3.1+)
+    openapi_attr_object :unevaluated_items, Schema, reference: true, schema_key: :unevaluatedItems
+
     # @!attribute [r] discriminator
     #   @return [Discriminator, nil]
     openapi_attr_object :discriminator, Discriminator

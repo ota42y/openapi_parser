@@ -17,12 +17,18 @@ class OpenAPIParser::SchemaValidator
 
       def initialize
         @properties = nil
+        @items = nil
         @all_properties = false
       end
 
       # @param [String] name
       def add_property(name)
         (@properties ||= Set.new) << name
+      end
+
+      # @param [Integer] index
+      def add_item(index)
+        (@items ||= Set.new) << index
       end
 
       def add_all_properties
@@ -32,6 +38,11 @@ class OpenAPIParser::SchemaValidator
       # @param [String] name
       def property?(name)
         @all_properties || (!@properties.nil? && @properties.include?(name))
+      end
+
+      # @param [Integer] index
+      def item?(index)
+        !@items.nil? && @items.include?(index)
       end
 
       def properties

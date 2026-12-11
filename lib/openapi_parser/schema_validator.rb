@@ -278,7 +278,7 @@ class OpenAPIParser::SchemaValidator
 
     # @param [OpenAPIParser::Schemas::Schema] schema
     def unevaluated_owner?(schema)
-      !schema.unevaluated_properties.nil?
+      !(schema.unevaluated_properties.nil? && schema.unevaluated_items.nil?)
     end
 
     # The owner itself is checked with validate_schema once more, without
@@ -326,6 +326,15 @@ class OpenAPIParser::SchemaValidator
           target[name] = v if @coerce_value
         end
         record.add_all_properties
+      end
+
+      if (sub_schema = owner.unevaluated_items) && target.is_a?(Array)
+        target.each_index do |idx|
+          next if record.item?(idx)
+
+          _, err = validate_schema(target[idx], sub_schema)
+          return [nil, err] if err
+        end
       end
 
       [coerced, nil]

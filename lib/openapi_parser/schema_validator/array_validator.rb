@@ -21,6 +21,7 @@ class OpenAPIParser::SchemaValidator
       # JSON Schema 2020-12 layers the two keywords.
       prefix_schemas = schema.prefix_items || []
       items_schema = schema.items
+      record = validatable.unevaluated_record
       coerced_values = value.each_with_index.map do |v, idx|
         sub_schema = prefix_schemas[idx] || items_schema
         coerced, err = validatable.validate_schema(v, sub_schema)
@@ -28,6 +29,7 @@ class OpenAPIParser::SchemaValidator
 
         coerced
       end
+      record_evaluated_items(record, value, prefix_schemas) if record
 
       value.each_index { |idx| value[idx] = coerced_values[idx] } if @coerce_value
 
@@ -67,6 +69,11 @@ class OpenAPIParser::SchemaValidator
       return [nil, OpenAPIParser::NotContains.new(value, schema.object_reference)] if count.zero? && !non_negative_integer?(min)
 
       [value, nil]
+    end
+
+    # 3.1: `prefixItems` evaluates the items it covers.
+    def record_evaluated_items(record, value, prefix_schemas)
+      [prefix_schemas.size, value.size].min.times { |idx| record.add_item(idx) }
     end
 
     # JSON Schema counts a number with a zero fractional part, like 2.0, as an integer.
