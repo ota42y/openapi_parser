@@ -81,14 +81,17 @@ module OpenAPIParser
         @properties: Set[String]?
         @items: Set[Integer]?
         @all_properties: bool
+        @all_items: bool
         def initialize: -> void
         def add_property: (String name) -> void
         def add_item: (Integer index) -> void
         def add_all_properties: -> void
+        def add_all_items: -> void
         def property?: (String name) -> bool
         def item?: (Integer index) -> bool
         def properties: -> Set[String]
         def all_properties?: -> bool
+        def all_items?: -> bool
         def merge!: (Evaluated other) -> self
       end
     end

@@ -19,6 +19,7 @@ class OpenAPIParser::SchemaValidator
         @properties = nil
         @items = nil
         @all_properties = false
+        @all_items = false
       end
 
       # @param [String] name
@@ -35,6 +36,10 @@ class OpenAPIParser::SchemaValidator
         @all_properties = true
       end
 
+      def add_all_items
+        @all_items = true
+      end
+
       # @param [String] name
       def property?(name)
         @all_properties || (!@properties.nil? && @properties.include?(name))
@@ -42,7 +47,7 @@ class OpenAPIParser::SchemaValidator
 
       # @param [Integer] index
       def item?(index)
-        !@items.nil? && @items.include?(index)
+        @all_items || (!@items.nil? && @items.include?(index))
       end
 
       def properties
@@ -51,6 +56,10 @@ class OpenAPIParser::SchemaValidator
 
       def all_properties?
         @all_properties
+      end
+
+      def all_items?
+        @all_items
       end
 
       # @param [Evaluated] other

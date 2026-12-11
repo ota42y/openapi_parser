@@ -29,7 +29,7 @@ class OpenAPIParser::SchemaValidator
 
         coerced
       end
-      record_evaluated_items(record, value, prefix_schemas) if record
+      record_evaluated_items(record, value, prefix_schemas, items_schema) if record
 
       value.each_index { |idx| value[idx] = coerced_values[idx] } if @coerce_value
 
@@ -71,8 +71,10 @@ class OpenAPIParser::SchemaValidator
       [value, nil]
     end
 
-    # 3.1: `prefixItems` evaluates the items it covers.
-    def record_evaluated_items(record, value, prefix_schemas)
+    # 3.1: `prefixItems` evaluates the items it covers, and `items` the rest.
+    def record_evaluated_items(record, value, prefix_schemas, items_schema)
+      return record.add_all_items if items_schema
+
       [prefix_schemas.size, value.size].min.times { |idx| record.add_item(idx) }
     end
 

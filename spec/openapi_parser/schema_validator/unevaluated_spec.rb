@@ -494,7 +494,19 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when items is given' do
-      it 'counts every item'
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'prefixItems' => [{ 'type' => 'string' }], 'items' => { 'type' => 'integer' } }],
+            'unevaluatedItems' => false,
+          },
+        }
+      end
+
+      it 'counts every item' do
+        value = ['Ann', 3, 4]
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when it is a schema' do
