@@ -60,6 +60,8 @@ class OpenAPIParser::SchemaValidator
 
     private
 
+    ADDITIONAL_PROPERTIES = 'additionalProperties'.freeze
+
     # Check each property value with the schemas for its name, and remove
     # the names that a schema covers from remaining_keys.
     # The values are other values, so recording for unevaluatedProperties
@@ -101,7 +103,7 @@ class OpenAPIParser::SchemaValidator
     # `additionalProperties: true` evaluates every other property. Without
     # `additionalProperties`, the other properties stay unevaluated.
     def explicit_additional_properties_true?(schema)
-      schema.raw_schema.is_a?(Hash) && schema.raw_schema['additionalProperties'] == true
+      schema.raw_schema.is_a?(Hash) && schema.raw_schema[ADDITIONAL_PROPERTIES] == true
     end
 
     # Property names are always strings, so they are checked without coercion.
