@@ -510,7 +510,21 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when it is a schema' do
-      it 'checks the other items with the schema'
+      let(:schemas) do
+        {
+          'Target' => {
+            'prefixItems' => [{ 'type' => 'string' }],
+            'unevaluatedItems' => { 'type' => 'integer' },
+          },
+        }
+      end
+
+      it 'checks the other items with the schema' do
+        expect { validate(['Ann', 'three']) }.to raise_error(
+          OpenAPIParser::ValidateError,
+          %r{#/components/schemas/Target/unevaluatedItems expected integer, but received String: "three"},
+        )
+      end
     end
 
     context 'when contains is used' do
