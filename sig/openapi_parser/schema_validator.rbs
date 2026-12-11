@@ -75,10 +75,13 @@ module OpenAPIParser
       class Evaluated
         EMPTY: Set[untyped]
         @properties: Set[String]?
+        @all_properties: bool
         def initialize: -> void
         def add_property: (String name) -> void
+        def add_all_properties: -> void
         def property?: (String name) -> bool
         def properties: -> Set[String]
+        def all_properties?: -> bool
         def merge!: (Evaluated other) -> self
       end
     end

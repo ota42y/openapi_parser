@@ -238,7 +238,19 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when additionalProperties is true' do
-      it 'counts every property, unlike when additionalProperties is not given'
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'properties' => { 'name' => { 'type' => 'string' } }, 'additionalProperties' => true }],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts every property, unlike when additionalProperties is not given' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when the object is nested' do

@@ -13,6 +13,7 @@ class OpenAPIParser::SchemaValidator
 
       def initialize
         @properties = nil
+        @all_properties = false
       end
 
       # @param [String] name
@@ -20,18 +21,27 @@ class OpenAPIParser::SchemaValidator
         (@properties ||= Set.new) << name
       end
 
+      def add_all_properties
+        @all_properties = true
+      end
+
       # @param [String] name
       def property?(name)
-        !@properties.nil? && @properties.include?(name)
+        @all_properties || (!@properties.nil? && @properties.include?(name))
       end
 
       def properties
         @properties || EMPTY
       end
 
+      def all_properties?
+        @all_properties
+      end
+
       # @param [Evaluated] other
       def merge!(other)
         (@properties ||= Set.new).merge(other.properties) unless other.properties.empty?
+        @all_properties ||= other.all_properties?
         self
       end
     end
