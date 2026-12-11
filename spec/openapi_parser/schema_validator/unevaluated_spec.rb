@@ -300,7 +300,24 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when an inner schema has unevaluatedProperties' do
-      it 'counts every property for the outer one'
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [
+              {
+                'properties' => { 'name' => { 'type' => 'string' } },
+                'unevaluatedProperties' => { 'type' => 'integer' },
+              },
+            ],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts every property for the outer one' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when not is used' do

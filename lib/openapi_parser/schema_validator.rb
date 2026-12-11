@@ -277,7 +277,8 @@ class OpenAPIParser::SchemaValidator
     end
 
     # 3.1: check the other keywords while recording what they evaluate, then
-    # the properties that they did not evaluate.
+    # the properties that they did not evaluate. When it passes, the owner has
+    # evaluated them all, for an owner outside it for the same value.
     # @return [Array] coerced value and error
     def validate_unevaluated_owner(value, schema, **keyword_args)
       outer = @unevaluated_record
@@ -288,7 +289,9 @@ class OpenAPIParser::SchemaValidator
       return [nil, err] if err
 
       @unevaluated_record = nil
-      check_unevaluated(value, coerced, schema, record)
+      coerced, err = check_unevaluated(value, coerced, schema, record)
+      outer&.merge!(record) unless err
+      [coerced, err]
     ensure
       @unevaluated_record = outer
     end
@@ -306,6 +309,7 @@ class OpenAPIParser::SchemaValidator
           _, err = validate_schema(target[name], sub_schema)
           return [nil, err] if err
         end
+        record.add_all_properties
       end
 
       [coerced, nil]
