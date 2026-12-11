@@ -66,6 +66,7 @@ class OpenAPIParser::SchemaValidator
       def merge!(other)
         (@properties ||= Set.new).merge(other.properties) unless other.properties.empty?
         @all_properties ||= other.all_properties?
+        @all_items ||= other.all_items?
         self
       end
     end
