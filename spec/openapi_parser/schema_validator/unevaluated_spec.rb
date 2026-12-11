@@ -108,7 +108,24 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when anyOf is used' do
-      it 'counts the properties of every member that passes'
+      let(:schemas) do
+        {
+          'Target' => {
+            'anyOf' => [
+              { 'properties' => { 'name' => { 'type' => 'string' } } },
+              { 'properties' => { 'age' => { 'type' => 'integer' } } },
+              { 'properties' => { 'email' => { 'type' => 'string' } }, 'required' => ['phone'] },
+            ],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts the properties of every member that passes' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
+
       it 'does not count the properties of a member that fails'
     end
 
