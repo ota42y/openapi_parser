@@ -231,7 +231,10 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
         }
       end
 
-      it 'counts every property with additionalProperties'
+      it 'counts every property with additionalProperties' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when additionalProperties is true' do
