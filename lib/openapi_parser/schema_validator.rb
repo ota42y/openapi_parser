@@ -294,6 +294,11 @@ class OpenAPIParser::SchemaValidator
       if (sub_schema = owner.unevaluated_properties) && target.is_a?(Hash)
         names = target.keys.reject { |name| record.property?(name) }
         return [nil, OpenAPIParser::NotExistPropertyDefinition.new(names, owner.object_reference)] if sub_schema.raw_schema == false && !names.empty?
+
+        names.each do |name|
+          _, err = validate_schema(target[name], sub_schema)
+          return [nil, err] if err
+        end
       end
 
       [coerced, nil]

@@ -69,8 +69,26 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when it is a schema' do
-      it 'checks the other properties with the schema'
-      it 'does not check the evaluated properties with the schema'
+      let(:schemas) do
+        {
+          'Target' => {
+            'properties' => { 'name' => { 'type' => 'string' } },
+            'unevaluatedProperties' => { 'type' => 'integer' },
+          },
+        }
+      end
+
+      it 'checks the other properties with the schema' do
+        expect { validate({ 'name' => 'Ann', 'age' => 'three' }) }.to raise_error(
+          OpenAPIParser::ValidateError,
+          %r{#/components/schemas/Target/unevaluatedProperties expected integer, but received String: "three"},
+        )
+      end
+
+      it 'does not check the evaluated properties with the schema' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when it is true' do
