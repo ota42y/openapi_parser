@@ -20,8 +20,27 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
 
   describe 'unevaluatedProperties' do
     context 'when false closes an object built with allOf' do
-      it 'accepts the properties from allOf and next to it'
-      it 'rejects a property that no keyword evaluated'
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'properties' => { 'name' => { 'type' => 'string' } } }],
+            'properties' => { 'age' => { 'type' => 'integer' } },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'accepts the properties from allOf and next to it' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
+
+      it 'rejects a property that no keyword evaluated' do
+        expect { validate({ 'name' => 'Ann', 'age' => 3, 'extra' => 1 }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          %r{#/components/schemas/Target does not define properties: extra},
+        )
+      end
     end
 
     context 'when the properties come from a $ref' do

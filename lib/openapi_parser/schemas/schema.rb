@@ -156,6 +156,10 @@ module OpenAPIParser::Schemas
     #   @return [Hash{String => Schema}, nil] schemas that apply when the object has the property (OpenAPI 3.1+)
     openapi_attr_hash_object :dependent_schemas, Schema, reference: true, schema_key: :dependentSchemas
 
+    # @!attribute [r] unevaluated_properties
+    #   @return [Schema, nil] schema for the properties that no other keyword evaluated (OpenAPI 3.1+)
+    openapi_attr_object :unevaluated_properties, Schema, reference: true, schema_key: :unevaluatedProperties
+
     # @!attribute [r] discriminator
     #   @return [Discriminator, nil]
     openapi_attr_object :discriminator, Discriminator

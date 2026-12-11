@@ -4,6 +4,7 @@ require_relative 'schema_validator/minimum_maximum'
 require_relative 'schema_validator/multiple_of'
 require_relative 'schema_validator/properties_number'
 require_relative 'schema_validator/base'
+require_relative 'schema_validator/unevaluated'
 require_relative 'schema_validator/string_validator'
 require_relative 'schema_validator/integer_validator'
 require_relative 'schema_validator/float_validator'
@@ -75,6 +76,9 @@ class OpenAPIParser::SchemaValidator
     @coerce_value = options.coerce_value
     @datetime_coerce_class = options.datetime_coerce_class
     @date_coerce_class = options.date_coerce_class
+    # 3.1: what the checks of the current unevaluatedProperties owner recorded
+    @unevaluated_record = nil
+    @entering_owner = nil
   end
 
   # execute validate data
@@ -92,6 +96,8 @@ class OpenAPIParser::SchemaValidator
   def validate_schema(value, schema, **keyword_args)
     return [value, nil] unless schema
     return validate_schema_with_ref(value, schema, **keyword_args) if schema.is_a?(OpenAPIParser::Schemas::SchemaWithRef)
+    # 3.1: a schema with unevaluatedProperties
+    return validate_unevaluated_owner(value, schema, **keyword_args) if schema.unevaluated_properties && !entering_owner?(schema)
 
     if schema.respond_to?(:raw_schema)
       raw_schema = schema.raw_schema
@@ -118,6 +124,12 @@ class OpenAPIParser::SchemaValidator
 
     validate_without_composition(value, schema, **keyword_args)
   end
+
+  # 3.1: the property names evaluated for the value being checked, while a
+  # schema with unevaluatedProperties applies to it. nil when no such schema
+  # applies to the value.
+  # @return [OpenAPIParser::SchemaValidator::Unevaluated::Evaluated, nil]
+  attr_reader :unevaluated_record
 
   # validate integer value by schema
   # this method use from float_validator because number allow float and integer
@@ -226,6 +238,44 @@ class OpenAPIParser::SchemaValidator
 
       schemas = [target, schema.ref_siblings].partition(&:type).flatten
       validate_schemas_in_order(value, schemas, **keyword_args)
+    end
+
+    # The owner itself is checked with validate_schema once more, without
+    # starting another check of unevaluatedProperties.
+    def entering_owner?(schema)
+      return false unless @entering_owner.equal?(schema)
+
+      @entering_owner = nil
+      true
+    end
+
+    # 3.1: check the other keywords while recording what they evaluate, then
+    # the properties that they did not evaluate.
+    # @return [Array] coerced value and error
+    def validate_unevaluated_owner(value, schema, **keyword_args)
+      outer = @unevaluated_record
+      record = Unevaluated::Evaluated.new
+      @unevaluated_record = record
+      @entering_owner = schema
+      coerced, err = validate_schema(value, schema, **keyword_args)
+      return [nil, err] if err
+
+      @unevaluated_record = nil
+      check_unevaluated(value, coerced, schema, record)
+    ensure
+      @unevaluated_record = outer
+    end
+
+    # @return [Array] coerced value and error
+    def check_unevaluated(value, coerced, schema, record)
+      target = OpenAPIParser::SchemaValidator.json_value?(coerced) ? coerced : value
+
+      if (sub_schema = schema.unevaluated_properties) && target.is_a?(Hash)
+        names = target.keys.reject { |name| record.property?(name) }
+        return [nil, OpenAPIParser::NotExistPropertyDefinition.new(names, schema.object_reference)] if sub_schema.raw_schema == false && !names.empty?
+      end
+
+      [coerced, nil]
     end
 
     # @return [Array<OpenAPIParser::SchemaValidator::Base>]

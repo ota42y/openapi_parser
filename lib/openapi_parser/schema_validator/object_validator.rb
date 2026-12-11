@@ -37,6 +37,7 @@ class OpenAPIParser::SchemaValidator
         property_schemas = property_schemas(name, properties, pattern_properties)
         coerced, err = if property_schemas
                          remaining_keys.delete(name)
+                         validatable&.unevaluated_record&.add_property(name)
                          validate_property(v, property_schemas)
                        # TODO: better handling for parent_all_of with additional_properties
                        elsif !parent_all_of && additional_properties.is_a?(OpenAPIParser::Schemas::Schema)
