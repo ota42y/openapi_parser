@@ -53,12 +53,15 @@ class OpenAPIParser::SchemaValidator
     # The count must be at least `minContains` and at most `maxContains`.
     # Without `minContains`, at least one item must match.
     # It only checks the items, so the values it coerces are dropped.
+    # 3.1: it evaluates the items that match.
     def validate_contains(value, schema)
       contains_schema = schema.contains
       return [value, nil] unless contains_schema.is_a?(OpenAPIParser::Schemas::Schema)
 
-      count = value.count do |item|
-        _, err = validatable.validate_trial(item, contains_schema)
+      record = validatable.unevaluated_record
+      count = value.each_index.count do |idx|
+        _, err = validatable.validate_trial(value[idx], contains_schema)
+        record&.add_item(idx) if err.nil?
         err.nil?
       end
 

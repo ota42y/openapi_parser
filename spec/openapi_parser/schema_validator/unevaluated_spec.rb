@@ -528,7 +528,19 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when contains is used' do
-      it 'counts the items that match contains'
+      let(:schemas) do
+        {
+          'Target' => {
+            'contains' => { 'type' => 'string' },
+            'unevaluatedItems' => { 'type' => 'integer' },
+          },
+        }
+      end
+
+      it 'counts the items that match contains' do
+        value = ['Ann', 3, 'Bob']
+        expect(validate(value)).to eq value
+      end
     end
 
     context 'when anyOf is used' do
