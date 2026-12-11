@@ -16,7 +16,8 @@ class OpenAPIParser::SchemaValidator
       value, err = validate_contains(value, schema)
       return [nil, err] if err
 
-      coerced_values, err = validate_items(value, schema)
+      coerced_values = [] if @coerce_value
+      err = validate_items(value, schema, coerced_values)
       return [nil, err] if err
 
       value.each_index { |idx| value[idx] = coerced_values[idx] } if @coerce_value
@@ -61,19 +62,20 @@ class OpenAPIParser::SchemaValidator
     # JSON Schema 2020-12 layers the two keywords.
     # The items are other values, so recording for unevaluatedItems stops
     # while they are checked. The offsets they cover are recorded instead.
-    # @return [Array] coerced items and error
-    def validate_items(value, schema)
+    # @param [Array, nil] coerced_values gets the coerced items when coerce_value is on
+    # @return [OpenAPIParser::OpenAPIError, nil]
+    def validate_items(value, schema, coerced_values)
       prefix_schemas = schema.prefix_items || []
       items_schema = schema.items
       record = validatable.suspend_unevaluated
-      coerced_values = value.each_with_index.map do |v, idx|
+      value.each_with_index do |v, idx|
         coerced, err = validatable.validate_schema(v, prefix_schemas[idx] || items_schema)
-        return [nil, err] if err
+        return err if err
 
-        coerced
+        coerced_values << coerced if coerced_values
       end
       record_evaluated_items(record, value, prefix_schemas, items_schema) if record
-      [coerced_values, nil]
+      nil
     ensure
       validatable.resume_unevaluated(record)
     end
