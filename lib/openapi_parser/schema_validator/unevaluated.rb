@@ -8,6 +8,10 @@ class OpenAPIParser::SchemaValidator
     # ObjectValidator adds what it covers. A check that can fail without
     # failing the whole value, like an `anyOf` member, adds to an Evaluated of
     # its own, which is merged only when it passes (SchemaValidator#validate_trial).
+    # Other checks for the same value, like allOf members, `$ref`, `then`,
+    # `else`, `dependentSchemas` and the schema a discriminator picks, add
+    # directly: when they fail, the value fails up to such a check or the
+    # owner, and their additions are dropped with it.
     class Evaluated
       EMPTY = Set.new.freeze
 

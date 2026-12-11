@@ -321,11 +321,48 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when not is used' do
-      it 'does not count the properties in not'
+      let(:schemas) do
+        {
+          'Target' => {
+            'properties' => { 'name' => { 'type' => 'string' } },
+            'not' => { 'properties' => { 'age' => { 'type' => 'string' } }, 'required' => ['age'] },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'does not count the properties in not' do
+        expect { validate({ 'name' => 'Ann', 'age' => 3 }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: age$/,
+        )
+      end
     end
 
     context 'when a check for the same value fails inside an anyOf member that passes' do
-      it 'does not count the properties of the failed check'
+      let(:schemas) do
+        {
+          'Target' => {
+            'properties' => { 'name' => { 'type' => 'string' } },
+            'anyOf' => [
+              {
+                'anyOf' => [
+                  { 'allOf' => [{ 'properties' => { 'age' => { 'type' => 'integer' } } }, { 'required' => ['email'] }] },
+                  { 'required' => ['name'] },
+                ],
+              },
+            ],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'does not count the properties of the failed check' do
+        expect { validate({ 'name' => 'Ann', 'age' => 3 }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: age$/,
+        )
+      end
     end
 
     context 'when the schema is recursive' do
