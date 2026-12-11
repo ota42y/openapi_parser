@@ -337,6 +337,7 @@ class OpenAPIParser::SchemaValidator
 
           target[idx] = v if @coerce_value
         end
+        record.add_all_items
       end
 
       [coerced, nil]

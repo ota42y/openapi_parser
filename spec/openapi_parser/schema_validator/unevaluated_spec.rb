@@ -610,6 +610,22 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
       end
     end
 
+    context 'when an inner schema has unevaluatedItems' do
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'prefixItems' => [{ 'type' => 'string' }], 'unevaluatedItems' => { 'type' => 'integer' } }],
+            'unevaluatedItems' => false,
+          },
+        }
+      end
+
+      it 'counts every item for the outer one' do
+        value = ['Ann', 3]
+        expect(validate(value)).to eq value
+      end
+    end
+
     context 'when coerce_value is enabled' do
       let(:options) { ::OpenAPIParser::SchemaValidator::Options.new(coerce_value: true) }
       let(:schemas) do
