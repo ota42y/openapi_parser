@@ -62,11 +62,15 @@ class OpenAPIParser::SchemaValidator
       contains_schema = schema.contains
       return [value, nil] unless contains_schema.is_a?(OpenAPIParser::Schemas::Schema)
 
-      record = validatable.unevaluated_record
+      record = validatable.suspend_unevaluated
+      begin
       count = value.each_index.count do |idx|
         _, err = validatable.validate_trial(value[idx], contains_schema)
         record&.add_item(idx) if err.nil?
         err.nil?
+      end
+      ensure
+        validatable.resume_unevaluated(record)
       end
 
       min = schema.minContains
