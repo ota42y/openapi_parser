@@ -28,6 +28,8 @@ module OpenAPIParser
     def validate_data: -> Object
     def validate_schema: (Object value, OpenAPIParser::Schemas::Schema schema, **bot) -> [Object, OpenAPIParser::validate_error]
     attr_reader unevaluated_record: OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+    def suspend_unevaluated: -> OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+    def resume_unevaluated: (OpenAPIParser::SchemaValidator::Unevaluated::Evaluated? record) -> void
     def validate_integer: (Object value, OpenAPIParser::Schemas::Schema schema) -> [Object, OpenAPIParser::validate_error]
     def valid_without_coercion?: (Object value, OpenAPIParser::Schemas::Schema schema) -> bool
     def validate_in_order: (Object value, Array[untyped] steps) -> [Object, OpenAPIParser::validate_error]
@@ -65,6 +67,8 @@ module OpenAPIParser
       def validate_schema: (Object value, OpenAPIParser::Schemas::Schema schema, **untyped) -> [Object, OpenAPIParser::validate_error]
       def validate_integer: (Object _value, OpenAPIParser::Schemas::Schema _schema) -> [Object, OpenAPIParser::validate_error]
       def unevaluated_record: -> OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+      def suspend_unevaluated: -> OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+      def resume_unevaluated: (OpenAPIParser::SchemaValidator::Unevaluated::Evaluated? record) -> void
     end
   end
 end

@@ -135,6 +135,20 @@ class OpenAPIParser::SchemaValidator
   # @return [OpenAPIParser::SchemaValidator::Unevaluated::Evaluated, nil]
   attr_reader :unevaluated_record
 
+  # 3.1: stop recording while the properties or items of the value are
+  # checked, since they are other values. Pass the result to resume_unevaluated.
+  # @return [OpenAPIParser::SchemaValidator::Unevaluated::Evaluated, nil]
+  def suspend_unevaluated
+    record = @unevaluated_record
+    @unevaluated_record = nil
+    record
+  end
+
+  # @param [OpenAPIParser::SchemaValidator::Unevaluated::Evaluated, nil] record
+  def resume_unevaluated(record)
+    @unevaluated_record = record
+  end
+
   # validate integer value by schema
   # this method use from float_validator because number allow float and integer
   # @param [Object] value

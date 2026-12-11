@@ -366,7 +366,25 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when the schema is recursive' do
-      it 'does not count the properties of the child object for the parent'
+      let(:schemas) do
+        {
+          'Target' => {
+            'anyOf' => [
+              { 'properties' => { 'left' => { 'type' => 'integer' } }, 'required' => ['left'] },
+              { 'properties' => { 'right' => { 'type' => 'integer' } }, 'required' => ['right'] },
+            ],
+            'properties' => { 'child' => { '$ref' => '#/components/schemas/Target' } },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'does not count the properties of the child object for the parent' do
+        expect { validate({ 'left' => 1, 'extra' => 1, 'child' => { 'right' => 2 } }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: extra$/,
+        )
+      end
     end
 
     context 'when coerce_value is enabled' do
