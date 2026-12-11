@@ -404,16 +404,68 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
       it 'coerces the other properties with the schema' do
         expect(validate({ 'count' => '3' })).to eq({ 'count' => 3 })
       end
-      it 'keeps the value coerced by the first anyOf member that passes'
-      it 'counts a later anyOf member that passes without changing the value'
+      it 'keeps the value coerced by the first anyOf member that passes' do
+        expect(validate({ 'age' => '3' })).to eq({ 'age' => 3 })
+      end
+
+      it 'counts a later anyOf member that passes without changing the value' do
+        expect(validate({ 'age' => '3', 'size' => '4' })).to eq({ 'age' => 3, 'size' => '4' })
+      end
     end
 
     context 'with a 3.0 document' do
-      it 'checks the keyword in the same way'
+      let(:openapi_version) { '3.0.3' }
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'properties' => { 'name' => { 'type' => 'string' } } }],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'checks the keyword in the same way' do
+        expect { validate({ 'name' => 'Ann', 'extra' => 1 }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition,
+          /does not define properties: extra$/,
+        )
+      end
     end
 
     context 'with the discriminator of a 3.0 document' do
-      it 'counts the properties of the mapped schema'
+      let(:openapi_version) { '3.0.3' }
+      let(:schemas) do
+        {
+          'Pet' => {
+            'type' => 'object',
+            'required' => ['petType'],
+            'discriminator' => { 'propertyName' => 'petType' },
+            'properties' => { 'petType' => { 'type' => 'string' }, 'name' => { 'type' => 'string' } },
+          },
+          'Cat' => {
+            'allOf' => [
+              { '$ref' => '#/components/schemas/Pet' },
+              { 'type' => 'object', 'properties' => { 'meow' => { 'type' => 'boolean' } } },
+            ],
+          },
+          'Dog' => {
+            'allOf' => [
+              { '$ref' => '#/components/schemas/Pet' },
+              { 'type' => 'object', 'properties' => { 'bark' => { 'type' => 'boolean' } } },
+            ],
+          },
+          'Target' => {
+            'oneOf' => [{ '$ref' => '#/components/schemas/Cat' }, { '$ref' => '#/components/schemas/Dog' }],
+            'discriminator' => { 'propertyName' => 'petType' },
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+
+      it 'counts the properties of the mapped schema' do
+        value = { 'petType' => 'Cat', 'name' => 'Tama', 'meow' => true }
+        expect(validate(value)).to eq value
+      end
     end
   end
 
