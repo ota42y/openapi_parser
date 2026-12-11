@@ -320,8 +320,10 @@ class OpenAPIParser::SchemaValidator
         return [nil, OpenAPIParser::NotExistPropertyDefinition.new(names, owner.object_reference)] if sub_schema.raw_schema == false && !names.empty?
 
         names.each do |name|
-          _, err = validate_schema(target[name], sub_schema)
+          v, err = validate_schema(target[name], sub_schema)
           return [nil, err] if err
+
+          target[name] = v if @coerce_value
         end
         record.add_all_properties
       end

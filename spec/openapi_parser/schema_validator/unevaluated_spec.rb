@@ -388,7 +388,22 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
     end
 
     context 'when coerce_value is enabled' do
-      it 'coerces the other properties with the schema'
+      let(:options) { ::OpenAPIParser::SchemaValidator::Options.new(coerce_value: true) }
+      let(:schemas) do
+        {
+          'Target' => {
+            'anyOf' => [
+              { 'properties' => { 'age' => { 'type' => 'integer' } } },
+              { 'properties' => { 'age' => {}, 'size' => { 'type' => 'integer' } } },
+            ],
+            'unevaluatedProperties' => { 'type' => 'integer' },
+          },
+        }
+      end
+
+      it 'coerces the other properties with the schema' do
+        expect(validate({ 'count' => '3' })).to eq({ 'count' => 3 })
+      end
       it 'keeps the value coerced by the first anyOf member that passes'
       it 'counts a later anyOf member that passes without changing the value'
     end
