@@ -13,8 +13,6 @@ class OpenAPIParser::SchemaValidator
     def coerce_and_validate(value, schema, parent_all_of: false, parent_discriminator_schemas: EMPTY_ARRAY, discriminator_property_name: nil)
       return OpenAPIParser::ValidateError.build_error_result(value, schema) unless value.kind_of?(Hash)
 
-      properties = schema.properties || EMPTY_HASH
-      pattern_properties = schema.pattern_properties
       additional_properties = schema.additional_properties
 
       remaining_keys = value.keys
@@ -33,23 +31,8 @@ class OpenAPIParser::SchemaValidator
       return [nil, property_names_error] if property_names_error
 
       coerced_values = {} if @coerce_value
-      value.each do |name, v|
-        property_schemas = property_schemas(name, properties, pattern_properties)
-        coerced, err = if property_schemas
-                         remaining_keys.delete(name)
-                         validate_property(v, property_schemas)
-                       # TODO: better handling for parent_all_of with additional_properties
-                       elsif !parent_all_of && additional_properties.is_a?(OpenAPIParser::Schemas::Schema)
-                         remaining_keys.delete(name)
-                         validatable.validate_schema(v, additional_properties)
-                       else
-                         [v, nil]
-                       end
-
-        return [nil, err] if err
-
-        coerced_values[name] = coerced if coerced_values
-      end
+      err = validate_properties(value, schema, remaining_keys, coerced_values, parent_all_of)
+      return [nil, err] if err
 
       remaining_keys.delete(discriminator_property_name) if discriminator_property_name
 
@@ -76,6 +59,52 @@ class OpenAPIParser::SchemaValidator
     end
 
     private
+
+    ADDITIONAL_PROPERTIES = 'additionalProperties'.freeze
+
+    # Check each property value with the schemas for its name, and remove
+    # the names that a schema covers from remaining_keys.
+    # The values are other values, so recording for unevaluatedProperties
+    # stops while they are checked. The names they cover are recorded instead.
+    # @param [Hash, nil] coerced_values gets the coerced values when coerce_value is on
+    # @return [OpenAPIParser::OpenAPIError, nil]
+    def validate_properties(value, schema, remaining_keys, coerced_values, parent_all_of)
+      properties = schema.properties || EMPTY_HASH
+      pattern_properties = schema.pattern_properties
+      additional_properties = schema.additional_properties
+      record = validatable&.suspend_unevaluated
+      # 3.1: `additionalProperties: true` evaluates every other property
+      record.add_all_properties if record && explicit_additional_properties_true?(schema)
+
+      value.each do |name, v|
+        property_schemas = property_schemas(name, properties, pattern_properties)
+        coerced, err = if property_schemas
+                         remaining_keys.delete(name)
+                         record&.add_property(name)
+                         validate_property(v, property_schemas)
+                       # TODO: better handling for parent_all_of with additional_properties
+                       elsif !parent_all_of && additional_properties.is_a?(OpenAPIParser::Schemas::Schema)
+                         remaining_keys.delete(name)
+                         record&.add_property(name)
+                         validatable.validate_schema(v, additional_properties)
+                       else
+                         [v, nil]
+                       end
+
+        return err if err
+
+        coerced_values[name] = coerced if coerced_values
+      end
+      nil
+    ensure
+      validatable&.resume_unevaluated(record)
+    end
+
+    # `additionalProperties: true` evaluates every other property. Without
+    # `additionalProperties`, the other properties stay unevaluated.
+    def explicit_additional_properties_true?(schema)
+      schema.raw_schema.is_a?(Hash) && schema.raw_schema[ADDITIONAL_PROPERTIES] == true
+    end
 
     # Property names are always strings, so they are checked without coercion.
     # A name like "5" does not become 5 for `propertyNames: { type: integer }`.

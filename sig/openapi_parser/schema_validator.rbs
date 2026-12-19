@@ -27,14 +27,24 @@ module OpenAPIParser
     def initialize: (Hash[bot, bot] value, OpenAPIParser::Schemas::Schema schema, OpenAPIParser::SchemaValidator::Options options) -> untyped
     def validate_data: -> Object
     def validate_schema: (Object value, OpenAPIParser::Schemas::Schema schema, **bot) -> [Object, OpenAPIParser::validate_error]
+    attr_reader unevaluated_record: OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+    def suspend_unevaluated: -> OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+    def resume_unevaluated: (OpenAPIParser::SchemaValidator::Unevaluated::Evaluated? record) -> void
     def validate_integer: (Object value, OpenAPIParser::Schemas::Schema schema) -> [Object, OpenAPIParser::validate_error]
     def valid_without_coercion?: (Object value, OpenAPIParser::Schemas::Schema schema) -> bool
     def validate_in_order: (Object value, Array[untyped] steps) -> [Object, OpenAPIParser::validate_error]
     def validate_schemas_in_order: (Object value, Array[OpenAPIParser::Schemas::Schema] schemas, **untyped) -> [Object, OpenAPIParser::validate_error]
-    def validate_trial: (Object value, OpenAPIParser::Schemas::Schema schema) -> [Object, OpenAPIParser::validate_error]
+    def validate_trial: (Object value, OpenAPIParser::Schemas::Schema schema, ?keep: bool) -> [Object, OpenAPIParser::validate_error]
     def adopt: (Object value, Object coerced) -> Object
 
     private
+    @unevaluated_record: OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+    @entering_owner: OpenAPIParser::Schemas::Schema?
+    def validate_ref_siblings: (Object value, OpenAPIParser::Schemas::Schema siblings, **untyped) -> [Object, OpenAPIParser::validate_error]
+    def unevaluated_owner?: (OpenAPIParser::Schemas::Schema schema) -> bool
+    def entering_owner?: (OpenAPIParser::Schemas::Schema schema) -> bool
+    def validate_unevaluated_owner: (Object value, OpenAPIParser::Schemas::Schema schema, **untyped) -> [Object, OpenAPIParser::validate_error]
+    def check_unevaluated: (Object value, Object coerced, OpenAPIParser::Schemas::Schema schema, OpenAPIParser::SchemaValidator::Unevaluated::Evaluated record) -> [Object, OpenAPIParser::validate_error]
     def copy_containers: (Object value) -> Object
     def validator: (Object value, OpenAPIParser::Schemas::Schema schema) -> [OpenAPIParser::SchemaValidator::Base, OpenAPIParser::validate_error]
     def validator_for_type: (String? type) -> OpenAPIParser::SchemaValidator::Base
@@ -56,6 +66,35 @@ module OpenAPIParser
     module Validatable
       def validate_schema: (Object value, OpenAPIParser::Schemas::Schema schema, **untyped) -> [Object, OpenAPIParser::validate_error]
       def validate_integer: (Object _value, OpenAPIParser::Schemas::Schema _schema) -> [Object, OpenAPIParser::validate_error]
+      def unevaluated_record: -> OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+      def suspend_unevaluated: -> OpenAPIParser::SchemaValidator::Unevaluated::Evaluated?
+      def resume_unevaluated: (OpenAPIParser::SchemaValidator::Unevaluated::Evaluated? record) -> void
+    end
+  end
+end
+
+module OpenAPIParser
+  class SchemaValidator
+    module Unevaluated
+      class Evaluated
+        EMPTY: Hash[untyped, true]
+        @properties: Hash[String, true]?
+        @items: Hash[Integer, true]?
+        @all_properties: bool
+        @all_items: bool
+        def initialize: -> void
+        def add_property: (String name) -> void
+        def add_item: (Integer index) -> void
+        def add_all_properties: -> void
+        def add_all_items: -> void
+        def property?: (String name) -> bool
+        def item?: (Integer index) -> bool
+        def properties: -> Hash[String, true]
+        def items: -> Hash[Integer, true]
+        def all_properties?: -> bool
+        def all_items?: -> bool
+        def merge!: (Evaluated other) -> self
+      end
     end
   end
 end
