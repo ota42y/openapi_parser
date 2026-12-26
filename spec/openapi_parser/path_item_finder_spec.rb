@@ -53,6 +53,14 @@ RSpec.describe OpenAPIParser::PathItemFinder do
       expect(result).to be_nil
     end
 
+    it 'fails to match when the path has more characters before or after' do
+      result = subject.parse_path_parameters('{id}.json', '123.jsonl')
+      expect(result).to be_nil
+
+      result = subject.parse_path_parameters('v{id}', 'xv123')
+      expect(result).to be_nil
+    end
+
     it 'fails to match when a Regex escape character is used in the path' do
       result = subject.parse_path_parameters('{id}.json', '123-json')
       expect(result).to be_nil
@@ -103,6 +111,14 @@ RSpec.describe OpenAPIParser::PathItemFinder do
       expect(result.operation_object.object_reference).to eq root.find_object('#/paths/~1animals~1{groupId}~1{id}.json/get').object_reference
       expect(result.path_params['groupId']).to eq '123'
       expect(result.path_params['id']).to eq '456'
+    end
+
+    it 'does not match a path item that is only a part of the path' do
+      paths = ['/reports/{id}.json', '/reports/{id}.jsonl'].to_h { |path| [path, { 'get' => { 'responses' => {} } }] }
+      root = OpenAPIParser.parse({ 'openapi' => '3.0.0', 'paths' => paths }, {})
+
+      expect(root.request_operation(:get, '/reports/1.jsonl').original_path).to eq('/reports/{id}.jsonl')
+      expect(root.request_operation(:get, '/reports/1.json.bak')).to be_nil
     end
 
     it 'ignores invalid HTTP methods' do
