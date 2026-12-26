@@ -7,7 +7,7 @@ class OpenAPIParser::SchemaValidator
         return [value, nil]
       end
       discriminator = schema.discriminator
-      if discriminator && !schema.root.use_3_1_features?
+      if discriminator && value.is_a?(Hash) && !schema.root.use_3_1_features?
         return validate_discriminator_schema(discriminator, value, candidate_schemas: schema.any_of)
       end
 

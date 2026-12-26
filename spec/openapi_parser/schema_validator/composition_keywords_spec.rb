@@ -268,6 +268,20 @@ RSpec.describe 'keywords next to allOf, anyOf and oneOf' do
         value = { 'petType' => 'Cat' }
         expect(validate(value)).to eq value
       end
+
+      where(:composition, :error) { [['oneOf', OpenAPIParser::NotOneOf], ['anyOf', OpenAPIParser::NotAnyOf]] }
+
+      with_them do
+        it 'rejects a value that is not an object' do
+          expect { validate('Cat') }.to raise_error(error)
+          expect { validate(nil) }.to raise_error(error)
+        end
+
+        it 'accepts null when a member allows it' do
+          schemas['Dog']['nullable'] = true
+          expect(validate(nil)).to eq nil
+        end
+      end
     end
 
     it 'reports the mapped member error from an already loaded document' do
