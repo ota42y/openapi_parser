@@ -1109,6 +1109,41 @@ RSpec.describe OpenAPIParser::SchemaValidator do
     end
   end
 
+  describe 'enum next to a type that allows null (3.1)' do
+    let(:options) { ::OpenAPIParser::SchemaValidator::Options.new }
+    let(:schema) do
+      raw = {
+        'openapi' => '3.1.0',
+        'info' => { 'title' => 'test', 'version' => '1.0' },
+        'paths' => {},
+        'components' => { 'schemas' => { 'Target' => { 'type' => type, 'enum' => enum } } },
+      }
+      OpenAPIParser.parse(raw, strict_reference_validation: false).components.schemas['Target']
+    end
+
+    where(:type) { [[['string', 'null']], ['null']] }
+
+    with_them do
+      context 'when enum does not list null' do
+        let(:enum) { ['a', 'b'] }
+
+        it 'rejects null' do
+          expect do
+            OpenAPIParser::SchemaValidator.validate(nil, schema, options)
+          end.to raise_error(OpenAPIParser::NotEnumInclude)
+        end
+      end
+
+      context 'when enum lists null' do
+        let(:enum) { ['a', 'b', nil] }
+
+        it 'accepts null' do
+          expect(OpenAPIParser::SchemaValidator.validate(nil, schema, options)).to eq nil
+        end
+      end
+    end
+  end
+
   describe 'array-form type coercion (3.1)' do
     let(:options) { ::OpenAPIParser::SchemaValidator::Options.new(coerce_value: true) }
     let(:target) { { 'type' => ['integer', 'null'], 'minimum' => 0 } }
