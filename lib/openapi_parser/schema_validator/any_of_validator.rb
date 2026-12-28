@@ -15,9 +15,9 @@ class OpenAPIParser::SchemaValidator
       schema.any_of.each_with_index do |s, idx|
         coerced, err = validatable.validate_trial(value, s)
         if err.nil?
-          adopted = validatable.adopt(value, coerced)
+          # Before adopt, so that the other members see the original value.
           record_passed_members(value, schema, idx)
-          return [adopted, nil]
+          return [validatable.adopt(value, coerced), nil]
         end
 
         errors[s] = err if errors

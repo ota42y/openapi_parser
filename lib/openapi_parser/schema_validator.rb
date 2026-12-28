@@ -189,11 +189,11 @@ class OpenAPIParser::SchemaValidator
   # value, like an `anyOf` member. With coerce_value, the check runs on a copy
   # of the Hashes and Arrays in the value, so a failed check leaves the value
   # unchanged. Pass the result of the check that is used to adopt.
-  # @param [Object] value
-  # @param [OpenAPIParser::Schemas::Schema] schema
   # 3.1: while an unevaluatedProperties / unevaluatedItems owner is checked,
   # the check records what it evaluated into an Evaluated of its own, added
   # to the current one only when it passes and `keep` is true.
+  # @param [Object] value
+  # @param [OpenAPIParser::Schemas::Schema] schema
   # @param [Boolean] keep false for a check whose results never count, like `not`
   # @return [Array] coerced value and error
   def validate_trial(value, schema, keep: true)

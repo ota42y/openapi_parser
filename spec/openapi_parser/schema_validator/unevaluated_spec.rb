@@ -411,6 +411,24 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
       it 'counts a later anyOf member that passes without changing the value' do
         expect(validate({ 'age' => '3', 'size' => '4' })).to eq({ 'age' => 3, 'size' => '4' })
       end
+
+      context 'when a later anyOf member accepts only the original value' do
+        let(:schemas) do
+          {
+            'Target' => {
+              'anyOf' => [
+                { 'properties' => { 'age' => { 'type' => 'integer' } } },
+                { 'properties' => { 'age' => { 'type' => 'string' }, 'size' => { 'type' => 'string' } } },
+              ],
+              'unevaluatedProperties' => false,
+            },
+          }
+        end
+
+        it 'checks the later member with the original value' do
+          expect(validate({ 'age' => '3', 'size' => 'L' })).to eq({ 'age' => 3, 'size' => 'L' })
+        end
+      end
     end
 
     context 'with a 3.0 document' do
