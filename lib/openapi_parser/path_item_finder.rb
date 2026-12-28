@@ -45,7 +45,6 @@ class OpenAPIParser::PathItemFinder
     # If there are regex special characters in the path, the regex will
     # be too permissive, so escape the non-parameter parts.
     components = []
-    label_segment = false
     unprocessed = schema_path.dup
     parameters.each do |parameter|
       parts = unprocessed.partition(parameter)
@@ -53,7 +52,6 @@ class OpenAPIParser::PathItemFinder
       name = param_name(parameter)
       if parameter_styles[name] == 'label'
         components << "(?<#{name}>\\..*)"
-        label_segment = true
       else
         components << "(?<#{name}>.+)"
       end
@@ -62,8 +60,7 @@ class OpenAPIParser::PathItemFinder
     components << Regexp.escape(unprocessed) unless unprocessed == ''
 
     regex = components.join('')
-    regex = "\\A#{regex}\\z" if label_segment
-    matches = request_path.match(regex)
+    matches = request_path.match("\\A#{regex}\\z")
     return nil unless matches
 
     # Match up the captured names with the captured values as a hash
