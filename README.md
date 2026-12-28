@@ -132,7 +132,7 @@ Detected mismatches:
 - 3.2 additions in earlier documents: `$self`, the `query` operation, `additionalOperations`, `components.mediaTypes`, Tag `summary` / `parent` / `kind`, Server `name`, Example `dataValue` / `serializedValue`, XML `nodeType`, Security Scheme `deprecated` / `oauth2MetadataUrl` and the `deviceAuthorization` flow, Media Type and Encoding `itemSchema` / `itemEncoding` / `prefixEncoding`, Discriminator `defaultMapping`, Parameter `in: querystring` and `style: cookie`, Response `summary`
 - keywords removed or deprecated by the declared version: `nullable` and singular schema `example` in 3.1+, XML `attribute: true` / `wrapped: true` and Parameter `allowEmptyValue` in 3.2
 
-Before upgrading, use `strict_specification_version: :warn` on your current version to find `nullable` in 3.1 and later documents. Remove the keyword and include `"null"` where the schema should allow it. For a composition keyword, the member schemas must allow null according to the keyword's rules. After migrating, use `:raise` in CI to catch new version mismatches.
+Before upgrading, use `strict_specification_version: :warn` on your current version to find `nullable` in 3.1 and later documents. Remove the keyword and include `"null"` in `type` where the schema should allow it. If the schema has an `enum`, add `null` there too. For a composition keyword, the member schemas must allow null according to the keyword's rules. After migrating, use `:raise` in CI to catch new version mismatches.
 
 ## ToDo
 - correct schema checker
