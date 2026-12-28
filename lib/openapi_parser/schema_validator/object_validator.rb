@@ -73,8 +73,7 @@ class OpenAPIParser::SchemaValidator
       pattern_properties = schema.pattern_properties
       additional_properties = schema.additional_properties
       record = validatable&.suspend_unevaluated
-      # 3.1: `additionalProperties: true` evaluates every other property
-      record.add_all_properties if record && explicit_additional_properties_true?(schema)
+      record.add_all_properties if record && additional_properties_evaluated?(schema)
 
       value.each do |name, v|
         property_schemas = property_schemas(name, properties, pattern_properties)
@@ -85,7 +84,6 @@ class OpenAPIParser::SchemaValidator
                        # TODO: better handling for parent_all_of with additional_properties
                        elsif !parent_all_of && additional_properties.is_a?(OpenAPIParser::Schemas::Schema)
                          remaining_keys.delete(name)
-                         record&.add_property(name)
                          validatable.validate_schema(v, additional_properties)
                        else
                          [v, nil]
@@ -100,10 +98,14 @@ class OpenAPIParser::SchemaValidator
       validatable&.resume_unevaluated(record)
     end
 
-    # `additionalProperties: true` evaluates every other property. Without
-    # `additionalProperties`, the other properties stay unevaluated.
-    def explicit_additional_properties_true?(schema)
-      schema.raw_schema.is_a?(Hash) && schema.raw_schema[ADDITIONAL_PROPERTIES] == true
+    # 3.1: `additionalProperties` evaluates every other property when it is given
+    # and is not false. In an allOf member this includes a schema, although the
+    # values are not checked with it there (the TODO in validate_properties).
+    def additional_properties_evaluated?(schema)
+      return false unless schema.raw_schema.is_a?(Hash)
+
+      additional_properties = schema.raw_schema[ADDITIONAL_PROPERTIES]
+      !additional_properties.nil? && additional_properties != false
     end
 
     # Property names are always strings, so they are checked without coercion.

@@ -237,6 +237,40 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
       end
     end
 
+    context 'when additionalProperties is a schema in an allOf member' do
+      let(:schemas) do
+        {
+          'Target' => {
+            'allOf' => [{ 'properties' => { 'name' => { 'type' => 'string' } }, 'additionalProperties' => additional_properties }],
+            'unevaluatedProperties' => false,
+          },
+        }
+      end
+      let(:additional_properties) { { 'type' => 'integer' } }
+
+      it 'counts every property' do
+        value = { 'name' => 'Ann', 'age' => 3 }
+        expect(validate(value)).to eq value
+      end
+
+      context 'when the schema is empty' do
+        let(:additional_properties) { {} }
+
+        it 'counts every property, as with true' do
+          value = { 'name' => 'Ann', 'age' => 3 }
+          expect(validate(value)).to eq value
+        end
+      end
+
+      context 'when it is false instead' do
+        let(:additional_properties) { false }
+
+        it 'does not count the other properties' do
+          expect { validate({ 'name' => 'Ann', 'age' => 3 }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition)
+        end
+      end
+    end
+
     context 'when additionalProperties is true' do
       let(:schemas) do
         {
