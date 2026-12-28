@@ -7,9 +7,9 @@ class OpenAPIParser::SchemaValidator
     def coerce_and_validate(value, schema, **_keyword_args)
       return [value, nil] if legacy_nullable?(schema)
       # 3.1: `type: "null"` makes nil the only valid value for the schema.
-      return [value, nil] if schema.type == 'null'
+      return check_enum_include(value, schema) if schema.type == 'null'
       # 3.1: `type: [..., "null"]` lets nil coexist with another primitive.
-      return [value, nil] if schema.type.is_a?(Array) && schema.type.include?('null')
+      return check_enum_include(value, schema) if schema.type.is_a?(Array) && schema.type.include?('null')
       # A schema without `type` accepts null, as in JSON Schema. `enum` still applies.
       return check_enum_include(value, schema) if schema.type.nil?
 
