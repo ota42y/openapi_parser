@@ -463,6 +463,28 @@ RSpec.describe 'unevaluatedProperties and unevaluatedItems keywords' do
           expect(validate({ 'age' => '3', 'size' => 'L' })).to eq({ 'age' => 3, 'size' => 'L' })
         end
       end
+
+      context 'when one oneOf member accepts the value without coercion' do
+        let(:schemas) do
+          {
+            'Target' => {
+              'oneOf' => [
+                { 'properties' => { 'age' => { 'type' => 'integer' } }, 'required' => ['age'] },
+                { 'properties' => { 'size' => { 'type' => 'string' } }, 'required' => ['size'] },
+              ],
+              'unevaluatedProperties' => false,
+            },
+          }
+        end
+
+        it 'counts the properties of that member' do
+          expect(validate({ 'age' => 3 })).to eq({ 'age' => 3 })
+        end
+
+        it 'rejects a property that the member does not evaluate' do
+          expect { validate({ 'age' => 3, 'x' => 1 }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition)
+        end
+      end
     end
 
     context 'with a 3.0 document' do
