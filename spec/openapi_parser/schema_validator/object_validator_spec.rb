@@ -22,6 +22,18 @@ RSpec.describe OpenAPIParser::SchemaValidator::ObjectValidator do
 
     expect(e&.message).to match('.* missing required parameters: id')
   end
+
+  it 'rejects an undefined property named discriminator with additionalProperties: false' do
+    root = OpenAPIParser.parse(
+      { 'openapi' => '3.0.0', 'components' => { 'schemas' => { 'Closed' => { 'type' => 'object', 'additionalProperties' => false } } } },
+      strict_reference_validation: true
+    )
+    schema = root.components.schemas['Closed']
+
+    expect do
+      OpenAPIParser::SchemaValidator.validate({ 'discriminator' => 'x' }, schema, OpenAPIParser::SchemaValidator::Options.new)
+    end.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: discriminator/)
+  end
 end
 
 RSpec.describe OpenAPIParser::Schemas::RequestBody do

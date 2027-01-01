@@ -34,7 +34,6 @@ class OpenAPIParser::SchemaValidator
       return [nil, err] if err
 
       if remaining_keys && !remaining_keys.empty?
-        remaining_keys.delete('discriminator')
         remaining_keys.delete(discriminator_property_name) if discriminator_property_name
         return [nil, OpenAPIParser::NotExistPropertyDefinition.new(remaining_keys, schema.object_reference)] unless remaining_keys.empty?
       end
