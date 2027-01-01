@@ -4,14 +4,16 @@ class OpenAPIParser::SchemaValidator
   # unevaluatedProperties to close or type an object built with allOf. So
   # `additionalProperties` in an allOf member skips the properties in the scope.
   class AllOfScope
-    # What one schema and its allOf members define. It only depends on the schema, so it is made once for each schema.
+    # What one schema and its allOf, anyOf and oneOf members at every level
+    # define. It only depends on the schema, so it is made once for each schema.
     class Definitions
       # @param [OpenAPIParser::Schemas::Schema] schema
       def initialize(schema)
         @names = {}
         @patterns = []
         @open = false
-        [schema, *schema.all_of].each { |s| collect(s) }
+        @visited = {}.compare_by_identity
+        collect(schema)
       end
 
       # @param [String] name
@@ -30,12 +32,20 @@ class OpenAPIParser::SchemaValidator
 
       private
 
+        # Schemas can refer to each other.
         def collect(schema)
-          return unless schema.is_a?(OpenAPIParser::Schemas::Schema)
+          return if !schema.is_a?(OpenAPIParser::Schemas::Schema) || @visited.key?(schema)
+
+          @visited[schema] = true
+          if schema.is_a?(OpenAPIParser::Schemas::SchemaWithRef)
+            collect(schema.ref_target)
+            return collect(schema.ref_siblings)
+          end
 
           schema.properties&.each_key { |name| @names[name] = true }
           @patterns.concat(schema.pattern_properties.keys) if schema.pattern_properties
           @open ||= ObjectValidator.additional_properties_allowed?(schema)
+          [schema.all_of, schema.any_of, schema.one_of].each { |members| members&.each { |s| collect(s) } }
         end
     end
 

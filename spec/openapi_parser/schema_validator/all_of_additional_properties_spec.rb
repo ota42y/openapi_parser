@@ -203,15 +203,26 @@ RSpec.describe 'additionalProperties in an allOf member' do
       context 'when the other member is an allOf that defines the property' do
         let(:other_member) { { 'allOf' => [{ 'type' => 'object', 'properties' => { 'name' => { 'type' => 'string' } } }] } }
 
-        it 'accepts the property'
+        it 'accepts the property' do
+          value = { 'id' => 1, 'name' => 'Ann' }
+          expect(validate(value)).to eq value
+        end
 
-        it 'rejects a property that no schema defines'
+        it 'rejects a property that no schema defines' do
+          expect { validate({ 'id' => 1, 'color' => 2 }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, %r{Target/allOf/0 does not define properties: color})
+        end
       end
 
       context 'when the member is in an allOf inside another member' do
         let(:members) { [{ 'allOf' => [id_member.merge('additionalProperties' => false)] }, other_member] }
 
-        it 'accepts a property that the outer allOf defines'
+        it 'accepts a property that the outer allOf defines' do
+          value = { 'id' => 1, 'name' => 'Ann' }
+          expect(validate(value)).to eq value
+          expect { validate(value.merge('color' => 2)) }.to raise_error(
+            OpenAPIParser::NotExistPropertyDefinition, %r{Target/allOf/0/allOf/0 does not define properties: color}
+          )
+        end
       end
 
       context 'when the property is defined next to allOf' do
@@ -226,19 +237,29 @@ RSpec.describe 'additionalProperties in an allOf member' do
       context 'when the other member has oneOf' do
         let(:other_member) { { 'oneOf' => [{ 'type' => 'object', 'properties' => { 'email' => { 'type' => 'string' } }, 'required' => ['email'] }, { 'type' => 'object', 'properties' => { 'tel' => { 'type' => 'string' } }, 'required' => ['tel'] }] } }
 
-        it 'accepts a property that a oneOf member defines'
+        it 'accepts a property that a oneOf member defines' do
+          value = { 'id' => 1, 'email' => 'a' }
+          expect(validate(value)).to eq value
+        end
 
         context 'when the oneOf members have additionalProperties: false' do
           let(:members) { [{ 'oneOf' => [{ 'type' => 'object', 'properties' => { 'email' => { 'type' => 'string' } }, 'additionalProperties' => false }, { 'type' => 'object', 'properties' => { 'tel' => { 'type' => 'string' } }, 'additionalProperties' => false }] }] }
 
-          it 'still checks each oneOf member by itself'
+          it 'still checks each oneOf member by itself' do
+            value = { 'email' => 'a' }
+            expect(validate(value)).to eq value
+            expect { validate({ 'email' => 'a', 'tel' => 'b' }) }.to raise_error(OpenAPIParser::NotOneOf)
+          end
         end
       end
 
       context 'when an outer allOf member gives additionalProperties: true' do
         let(:members) { [{ 'type' => 'object', 'additionalProperties' => true }, { 'allOf' => [id_member.merge('additionalProperties' => false)] }] }
 
-        it 'accepts any other property'
+        it 'accepts any other property' do
+          value = { 'id' => 1, 'color' => 2 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the other member is a boolean schema' do
@@ -311,7 +332,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'checks each member by itself, without the properties defined outside oneOf'
+        it 'checks each member by itself, without the properties defined outside oneOf' do
+          value = { 'id' => 1 }
+          expect(validate(value)).to eq value
+          expect { validate({ 'id' => 1, 'name' => 'Ann' }) }.to raise_error(OpenAPIParser::NotOneOf)
+        end
       end
 
       context 'when a discriminator in an unused anyOf member could pick a child' do
@@ -525,6 +550,14 @@ RSpec.describe 'additionalProperties in an allOf member' do
 
     it 'checks the other members before it looks for the child of a discriminator'
 
-    it 'sees the properties of a 3.1 schema with keywords next to $ref'
+    it 'sees the properties of a 3.1 schema with keywords next to $ref' do
+      closed = { 'type' => 'object', 'additionalProperties' => false }
+      [
+        { 'Name' => {}, 'Id' => { '$ref' => '#/components/schemas/Name' }.merge(id_member) },
+        { 'Name' => id_member, 'Id' => { '$ref' => '#/components/schemas/Name', 'maxProperties' => 5 } },
+      ].each do |file_schemas|
+        expect(validate_with_file('3.0.3', '3.1.0', file_schemas, [closed, { '$ref' => 'file.json#/components/schemas/Id' }])).to eq({ 'id' => 1 })
+      end
+    end
   end
 end
