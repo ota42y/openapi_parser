@@ -15,7 +15,8 @@ module OpenAPIParser::ParameterValidatable
 
   # @param [PathItem] path_item parent
   def set_parent_path_item(path_item)
-    @merged_parameter = (parameters || []) + (path_item.parameters || [])
+    # the last parameter wins by name and location, so the operation overrides the path item
+    @merged_parameter = (path_item.parameters || []) + (parameters || [])
     nil
   end
 
