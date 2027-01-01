@@ -90,6 +90,30 @@ RSpec.describe OpenAPIParser::Schemas::OpenAPI do
     end
   end
 
+  describe '#use_3_1_features?' do
+    def build(version, referrer: nil)
+      raw = { 'info' => { 'title' => 'test', 'version' => '1.0' }, 'paths' => {} }
+      raw['openapi'] = version if version
+      OpenAPIParser::Schemas::OpenAPI.new(raw, OpenAPIParser::Config.new({}), referrer: referrer)
+    end
+
+    it 'is true from 3.1' do
+      expect(build('3.0.4').use_3_1_features?).to eq false
+      expect(build('3.1.0').use_3_1_features?).to eq true
+    end
+
+    it 'follows the referrer only when the version is missing' do
+      expect(build(nil).use_3_1_features?).to eq false
+      expect(build(nil, referrer: build('3.1.0')).use_3_1_features?).to eq true
+      expect(build(nil, referrer: build('3.0.3')).use_3_1_features?).to eq false
+      expect(build('not-a-version', referrer: build('3.1.0')).use_3_1_features?).to eq false
+    end
+
+    it 'works on a frozen document' do
+      expect(build('3.1.0').freeze.use_3_1_features?).to eq true
+    end
+  end
+
   describe '#use_3_2_features?' do
     def parse_with_openapi_field(value, config = {}, present: true)
       schema = { 'info' => { 'title' => 'test', 'version' => '1.0' }, 'paths' => {} }

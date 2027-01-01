@@ -11,6 +11,7 @@ module OpenAPIParser::Schemas
       @config = config
       @referrer = referrer
       super('#', nil, self, raw_schema)
+      @use_3_1_features = use_3_1_features?
       @find_object_cache = {}
       @path_item_finder = OpenAPIParser::PathItemFinder.new(paths) if paths # invalid definition
       @uri = uri
@@ -49,8 +50,12 @@ module OpenAPIParser::Schemas
     # the same thing differently: the document declares 3.1 or later. A
     # referenced file that declares no version follows the document that
     # loaded it.
+    # The result is kept when the document is loaded, because the validators
+    # ask for it many times.
     # @return [Boolean]
     def use_3_1_features?
+      return @use_3_1_features unless @use_3_1_features.nil?
+
       version = openapi_version
       return version >= Gem::Version.new('3.1') if version
       return @referrer.use_3_1_features? if openapi.nil? && @referrer
