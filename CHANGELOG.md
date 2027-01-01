@@ -1,4 +1,5 @@
 ## Unreleased
+* an operation parameter now overrides a path item parameter with the same `name` and `in`, as the specification says. The path item definition used to win
 * validate an `allOf` parent against its own schema in OpenAPI 3.0.4 and later, without following its discriminator to a child. Earlier documents retain discriminator dispatch
 * support the `contains`, `minContains` and `maxContains` keywords (OpenAPI 3.1): an array with no item valid against `contains` now fails with `NotContains`. With `minContains`, an array with fewer valid items than that fails with `LessThanMinContains` instead. With `maxContains`, an array with more valid items than that fails with `MoreThanMaxContains`. They were ignored before, so a value that passed may now fail
 * add `SpecValidator` rule `ContainsIn30`: detect `contains`, `minContains` and `maxContains` in 3.0 documents (3.1 additions)

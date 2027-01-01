@@ -30,6 +30,29 @@ RSpec.describe OpenAPIParser::RequestOperation do
     end
   end
 
+  describe 'parameters declared on both the path item and the operation' do
+    let(:root) do
+      OpenAPIParser.parse({
+        'openapi' => '3.0.0',
+        'info' => { 'title' => 'test', 'version' => '1.0' },
+        'paths' => {
+          '/pets' => {
+            'parameters' => [{ 'name' => 'limit', 'in' => 'query', 'schema' => { 'type' => 'string' } }],
+            'get' => {
+              'parameters' => [{ 'name' => 'limit', 'in' => 'query', 'schema' => { 'type' => 'integer' } }],
+              'responses' => { '200' => { 'description' => 'ok' } },
+            },
+          },
+        },
+      }, {})
+    end
+
+    it 'uses the operation parameter' do
+      ro = root.request_operation(:get, '/pets')
+      expect { ro.validate_request_parameter({ 'limit' => 'abc' }, {}) }.to raise_error(OpenAPIParser::ValidateError)
+    end
+  end
+
   describe 'OpenAPI#request_operation' do
     it 'no path items' do
       ro = root.request_operation(:get, '/pets')
