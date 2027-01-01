@@ -7,7 +7,7 @@ module OpenAPIParser
         def open?: -> bool
       end
 
-      def initialize: (Definitions definitions) -> void
+      def initialize: (Definitions definitions, Array[String] discriminator_names) -> void
       def defines?: (String name) -> bool
       def undefined_names: (Array[String] names) -> Array[String]
     end

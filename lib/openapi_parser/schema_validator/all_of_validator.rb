@@ -15,7 +15,7 @@ class OpenAPIParser::SchemaValidator
       validatable.validate_schemas_in_order(
         value,
         typed_members + untyped_members,
-        all_of_scope: scope(schema, keyword_args[:all_of_scope]),
+        all_of_scope: scope(schema, **keyword_args),
         parent_discriminator_schemas: keyword_args[:parent_discriminator_schemas] || []
       )
     end
@@ -26,12 +26,14 @@ class OpenAPIParser::SchemaValidator
       # A oneOf member does not get it, since it must match or fail by itself.
       # From 3.1, additionalProperties only sees its own schema, as in JSON Schema.
       # @return [OpenAPIParser::SchemaValidator::AllOfScope, nil]
-      def scope(schema, all_of_scope)
+      def scope(schema, all_of_scope: nil, parent_discriminator_schemas: [], discriminator_property_name: nil)
         return if schema.root.use_3_1_features?
         return all_of_scope if all_of_scope
 
+        names = parent_discriminator_schemas.map { |parent| parent.discriminator&.property_name }
         @definitions ||= {}.compare_by_identity
-        AllOfScope.new(@definitions[schema] ||= AllOfScope::Definitions.new(schema))
+        definitions = (@definitions[schema] ||= AllOfScope::Definitions.new(schema))
+        AllOfScope.new(definitions, [*names, discriminator_property_name].compact)
       end
   end
 end

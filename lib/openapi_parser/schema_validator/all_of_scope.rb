@@ -45,19 +45,23 @@ class OpenAPIParser::SchemaValidator
           schema.properties&.each_key { |name| @names[name] = true }
           @patterns.concat(schema.pattern_properties.keys) if schema.pattern_properties
           @open ||= ObjectValidator.additional_properties_allowed?(schema)
+          # A schema can leave the discriminator property undefined.
+          @names[schema.discriminator.property_name] = true if schema.discriminator
           [schema.all_of, schema.any_of, schema.one_of].each { |members| members&.each { |s| collect(s) } }
         end
     end
 
     # @param [Definitions] definitions of the outermost schema with allOf
-    def initialize(definitions)
+    # @param [Array<String>] discriminator_names the properties of the discriminators that picked the schema
+    def initialize(definitions, discriminator_names)
       @definitions = definitions
+      @discriminator_names = discriminator_names
     end
 
     # @param [String] name
     # @return [Boolean] whether a schema for the object defines the property
     def defines?(name)
-      @definitions.include?(name)
+      @discriminator_names.include?(name) || @definitions.include?(name)
     end
 
     # @param [Array<String>] names the properties that `additionalProperties: false` in a member applies to

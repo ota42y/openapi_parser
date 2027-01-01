@@ -304,7 +304,10 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts the property'
+        it 'accepts the property' do
+          value = { 'petType' => 'Cat', 'lives' => 9, 'id' => 1 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the child of a discriminator has a discriminator too' do
@@ -316,7 +319,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts both discriminator properties'
+        it 'accepts both discriminator properties' do
+          value = { 'kind' => 'Mammal', 'species' => 'Cat', 'id' => 1 }
+          expect(validate(value)).to eq value
+          expect { validate(value.merge('color' => 2)) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: color/)
+        end
       end
 
       context 'when oneOf members have an allOf' do
@@ -348,7 +355,9 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'rejects a property that no schema defines'
+        it 'rejects a property that no schema defines' do
+          expect { validate({ 'id' => 1, 'color' => 2 }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: color/)
+        end
       end
 
       context 'when the parent and the child do not define the discriminator property' do
@@ -359,7 +368,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts the discriminator property'
+        it 'accepts the discriminator property' do
+          value = { 'petType' => 'Cat', 'id' => 1 }
+          expect(validate(value)).to eq value
+          expect { validate(value.merge('color' => 2)) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: color/)
+        end
       end
 
       context 'when a discriminator next to allOf names another schema' do
@@ -370,7 +383,10 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'does not see the other schema, because the discriminator does not pick it'
+        it 'does not see the other schema, because the discriminator does not pick it' do
+          expect(validate({ 'petType' => 'Other', 'id' => 1 })).to eq({ 'petType' => 'Other', 'id' => 1 })
+          expect { validate({ 'petType' => 'Other', 'color' => 2 }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: color/)
+        end
       end
 
       context 'when the parent is also in an unused anyOf member' do
@@ -465,7 +481,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts the discriminator property that no schema defines'
+        it 'accepts the discriminator property that no schema defines' do
+          value = { 'petType' => 'Cat', 'id' => 1 }
+          expect(validate(value)).to eq value
+          expect { validate(value.merge('color' => 2)) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: color/)
+        end
       end
 
       context 'when a discriminator in a member picks a schema with an allOf' do
