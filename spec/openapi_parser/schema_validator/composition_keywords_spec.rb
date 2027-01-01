@@ -466,6 +466,21 @@ RSpec.describe 'keywords next to allOf, anyOf and oneOf' do
       it 'checks a member of allOf with the original string' do
         expect { validate({ 'member' => '2026-11-05T00:00:00+09:00' }, date_time_options) }.to raise_error(OpenAPIParser::MoreThanMaxLength)
       end
+
+      context 'when two allOf members check the same property' do
+        let(:schemas) { { 'Target' => { 'allOf' => [{ 'type' => 'object', 'properties' => { 'at' => date_time } }, second_member] } } }
+        let(:second_member) { { 'type' => 'object', 'properties' => { 'at' => { 'type' => 'string', 'maxLength' => 20 } } } }
+
+        it 'accepts the original string and returns the DateTime'
+
+        it 'checks the second member with the original string'
+
+        context 'when the second member has oneOf' do
+          let(:second_member) { { 'oneOf' => [{ 'properties' => { 'at' => { 'type' => 'string' } } }, { 'properties' => { 'at' => { 'type' => 'integer' } } }] } }
+
+          it 'finds the oneOf member that accepts the original string'
+        end
+      end
     end
   end
 end
