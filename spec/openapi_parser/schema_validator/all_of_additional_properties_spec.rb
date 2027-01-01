@@ -108,14 +108,24 @@ RSpec.describe 'additionalProperties in an allOf member' do
     context 'when a member has an additionalProperties schema' do
       let(:members) { [id_member, { 'type' => 'object', 'additionalProperties' => { 'type' => 'string' } }] }
 
-      it 'does not check a property that another member defines'
+      it 'does not check a property that another member defines' do
+        value = { 'id' => 1, 'color' => 'red' }
+        expect(validate(value)).to eq value
+      end
 
-      it 'rejects a property that no member defines and the schema rejects'
+      it 'rejects a property that no member defines and the schema rejects' do
+        expect { validate({ 'id' => 1, 'color' => 2 }) }.to raise_error(
+          OpenAPIParser::ValidateError, %r{Target/allOf/1/additionalProperties expected string}
+        )
+      end
 
       context 'when the property matches patternProperties of another member' do
         let(:id_member) { { 'type' => 'object', 'patternProperties' => { '^x-' => { 'type' => 'integer' } } } }
 
-        it 'does not check the property'
+        it 'does not check the property' do
+          value = { 'x-id' => 1, 'color' => 'red' }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the property is defined next to allOf' do
@@ -123,7 +133,10 @@ RSpec.describe 'additionalProperties in an allOf member' do
           { 'Target' => id_member.merge('allOf' => [{ 'type' => 'object', 'additionalProperties' => { 'type' => 'string' } }]) }
         end
 
-        it 'does not check the property'
+        it 'does not check the property' do
+          value = { 'id' => 1 }
+          expect(validate(value)).to eq value
+        end
       end
     end
 
@@ -131,26 +144,42 @@ RSpec.describe 'additionalProperties in an allOf member' do
       let(:members) { [id_member.merge('additionalProperties' => false), other_member] }
       let(:other_member) { { 'type' => 'object', 'properties' => { 'name' => { 'type' => 'string' } } } }
 
-      it 'accepts a property that another member defines'
+      it 'accepts a property that another member defines' do
+        value = { 'id' => 1, 'name' => 'Ann' }
+        expect(validate(value)).to eq value
+      end
 
-      it 'rejects a property that no member defines'
+      it 'rejects a property that no member defines' do
+        expect { validate({ 'id' => 1, 'name' => 'Ann', 'color' => 2 }) }.to raise_error(
+          OpenAPIParser::NotExistPropertyDefinition, %r{Target/allOf/0 does not define properties: color}
+        )
+      end
 
       context 'when another member gives additionalProperties: true' do
         let(:other_member) { { 'type' => 'object', 'additionalProperties' => true } }
 
-        it 'accepts any other property'
+        it 'accepts any other property' do
+          value = { 'id' => 1, 'color' => 2 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the other member has no type' do
         let(:other_member) { { 'properties' => { 'name' => { 'type' => 'string' } } } }
 
-        it 'accepts a property that the other member defines'
+        it 'accepts a property that the other member defines' do
+          value = { 'id' => 1, 'name' => 'Ann' }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the other member has several patternProperties' do
         let(:other_member) { { 'type' => 'object', 'patternProperties' => { '^x-' => { 'type' => 'integer' }, '^y-' => { 'type' => 'integer' } } } }
 
-        it 'accepts a property that matches one of the patterns'
+        it 'accepts a property that matches one of the patterns' do
+          value = { 'id' => 1, 'x-a' => 2 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the members are $ref' do
@@ -162,7 +191,13 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'sees the referenced properties and reports the referenced schema'
+        it 'sees the referenced properties and reports the referenced schema' do
+          value = { 'id' => 1, 'name' => 'Ann' }
+          expect(validate(value)).to eq value
+          expect { validate(value.merge('color' => 2)) }.to raise_error(
+            OpenAPIParser::NotExistPropertyDefinition, %r{#/components/schemas/Id does not define properties: color}
+          )
+        end
       end
 
       context 'when the other member is an allOf that defines the property' do
@@ -182,7 +217,10 @@ RSpec.describe 'additionalProperties in an allOf member' do
       context 'when the property is defined next to allOf' do
         let(:schemas) { { 'Target' => other_member.merge('allOf' => [id_member.merge('additionalProperties' => false)]) } }
 
-        it 'accepts the property'
+        it 'accepts the property' do
+          value = { 'id' => 1, 'name' => 'Ann' }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the other member has oneOf' do
@@ -206,7 +244,9 @@ RSpec.describe 'additionalProperties in an allOf member' do
       context 'when the other member is a boolean schema' do
         let(:other_member) { true }
 
-        it 'rejects a property that no member defines'
+        it 'rejects a property that no member defines' do
+          expect { validate({ 'id' => 1, 'color' => 2 }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition)
+        end
       end
 
       context 'when a discriminator in another member picks a child that defines the property' do
@@ -376,7 +416,9 @@ RSpec.describe 'additionalProperties in an allOf member' do
       context 'when a pattern that is not needed is not valid in Ruby' do
         let(:members) { [id_member, { 'type' => 'object', 'patternProperties' => { '(' => {} } }] }
 
-        it 'does not raise an error'
+        it 'does not raise an error' do
+          expect(validate({})).to eq({})
+        end
       end
 
       context 'when the value is not an object' do
@@ -428,17 +470,24 @@ RSpec.describe 'additionalProperties in an allOf member' do
       context 'when the member that gives additionalProperties: true comes first' do
         let(:members) { [{ 'type' => 'object', 'additionalProperties' => true }, id_member.merge('additionalProperties' => false)] }
 
-        it 'accepts any other property'
+        it 'accepts any other property' do
+          value = { 'id' => 1, 'color' => 2 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the property is named discriminator' do
-        it 'rejects the property like any other name'
+        it 'rejects the property like any other name' do
+          expect { validate({ 'id' => 1, 'discriminator' => 'x' }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: discriminator/)
+        end
       end
 
       context 'when the member has no type' do
         let(:members) { [{ 'additionalProperties' => false }, other_member] }
 
-        it 'rejects a property that no member defines'
+        it 'rejects a property that no member defines' do
+          expect { validate({ 'color' => 2 }) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition)
+        end
       end
     end
 
@@ -446,7 +495,9 @@ RSpec.describe 'additionalProperties in an allOf member' do
       let(:options) { ::OpenAPIParser::SchemaValidator::Options.new(coerce_value: true) }
       let(:members) { [id_member, { 'type' => 'object', 'additionalProperties' => { 'type' => 'number' } }] }
 
-      it 'coerces only the properties that no member defines with the schema'
+      it 'coerces only the properties that no member defines with the schema' do
+        expect(validate({ 'id' => '1', 'rate' => '2.5' })).to eq({ 'id' => 1, 'rate' => 2.5 })
+      end
     end
   end
 
@@ -461,7 +512,12 @@ RSpec.describe 'additionalProperties in an allOf member' do
       end
     end
 
-    it 'follows the document that has the allOf'
+    it 'follows the document that has the allOf' do
+      file_schemas = { 'Closed' => { 'type' => 'object', 'additionalProperties' => false } }
+      members = [id_member, { '$ref' => 'file.json#/components/schemas/Closed' }]
+      expect(validate_with_file('3.0.3', '3.1.0', file_schemas, members)).to eq({ 'id' => 1 })
+      expect { validate_with_file('3.1.0', '3.0.3', file_schemas, members) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: id/)
+    end
 
     it 'finds the child of a discriminator in the file'
 

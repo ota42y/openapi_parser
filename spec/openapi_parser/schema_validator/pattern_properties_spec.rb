@@ -249,7 +249,7 @@ RSpec.describe 'patternProperties keyword' do
     it 'rejects a name that is in no properties and matches no pattern' do
       expect { validate({ 'name' => 'n', 'other' => 1 }) }.to raise_error(
         OpenAPIParser::NotExistPropertyDefinition,
-        %r{#/components/schemas/Target does not define properties: other},
+        %r{#/components/schemas/Target/allOf/0 does not define properties: other},
       )
     end
   end

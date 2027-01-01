@@ -1,0 +1,15 @@
+module OpenAPIParser
+  class SchemaValidator
+    class AllOfScope
+      class Definitions
+        def initialize: (OpenAPIParser::Schemas::Schema schema) -> void
+        def include?: (String name) -> bool
+        def open?: -> bool
+      end
+
+      def initialize: (Definitions definitions) -> void
+      def defines?: (String name) -> bool
+      def undefined_names: (Array[String] names) -> Array[String]
+    end
+  end
+end
