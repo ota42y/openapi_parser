@@ -53,7 +53,7 @@ class OpenAPIParser::SchemaValidator
       def resolve_discriminator_schema(discriminator, value, candidate_schemas)
         property_name = discriminator.property_name
         if property_name && value.key?(property_name)
-          mapping_key = value[property_name]
+          mapping_key = validatable.json_form(value[property_name])
           explicit_target = discriminator.mapping&.[](mapping_key)
           return [explicit_target, yield(explicit_target)] if explicit_target
 

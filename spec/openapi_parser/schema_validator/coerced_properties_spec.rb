@@ -85,7 +85,17 @@ RSpec.describe 'dates that are checked again after coercion' do
       expect(value['a']).to be_a(DateTime)
     end
 
-    it 'picks the schema of a discriminator with the original string'
+    it 'picks the schema of a discriminator with the original string' do
+      raw = {
+        'openapi' => '3.0.3', 'info' => {}, 'paths' => {},
+        'components' => { 'schemas' => {
+          'Event' => object(date_time),
+          'Target' => { 'allOf' => [object(date_time), { 'oneOf' => [{ '$ref' => '#/components/schemas/Event' }], 'discriminator' => { 'propertyName' => 'a', 'mapping' => { time => '#/components/schemas/Event' } } }] },
+        } },
+      }
+      schema = OpenAPIParser.parse(raw, strict_reference_validation: true).components.schemas['Target']
+      expect(OpenAPIParser::SchemaValidator.validate({ 'a' => time }, schema, date_time_options)['a']).to be_a(DateTime)
+    end
 
     it 'works with Time and Date' do
       time_options = ::OpenAPIParser::SchemaValidator::Options.new(coerce_value: true, datetime_coerce_class: Time, date_coerce_class: Date)
