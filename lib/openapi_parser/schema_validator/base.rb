@@ -13,7 +13,7 @@ class OpenAPIParser::SchemaValidator
       raise 'need implement'
     end
 
-    def validate_discriminator_schema(discriminator, value, candidate_schemas: nil, parent_discriminator_schemas: [])
+    def validate_discriminator_schema(discriminator, value, candidate_schemas: nil, parent_discriminator_schemas: [], all_of_scope: nil)
       mapping_target, resolved_schema = resolve_discriminator_schema(discriminator, value, candidate_schemas) do |target|
         discriminator.root.find_object(target)
       end
@@ -28,7 +28,10 @@ class OpenAPIParser::SchemaValidator
       validatable.validate_schema(
         value,
         resolved_schema,
-        **{discriminator_property_name: discriminator.property_name, parent_discriminator_schemas: parent_discriminator_schemas}
+        discriminator_property_name: discriminator.property_name,
+        parent_discriminator_schemas: parent_discriminator_schemas,
+        # A child without allOf is checked by itself, as an object without allOf is.
+        all_of_scope: (all_of_scope if resolved_schema.all_of)
       )
     end
 
@@ -53,7 +56,7 @@ class OpenAPIParser::SchemaValidator
       def resolve_discriminator_schema(discriminator, value, candidate_schemas)
         property_name = discriminator.property_name
         if property_name && value.key?(property_name)
-          mapping_key = value[property_name]
+          mapping_key = validatable.json_form(value[property_name])
           explicit_target = discriminator.mapping&.[](mapping_key)
           return [explicit_target, yield(explicit_target)] if explicit_target
 

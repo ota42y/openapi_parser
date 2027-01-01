@@ -87,7 +87,7 @@ RSpec.describe OpenAPIParser::Schemas::RequestBody do
         request_operation.validate_request_body(content_type, body)
       end
 
-      it 'allows sending unknown properties of incorrect type based on additionalProperties when nested' do
+      it 'fails when sending unknown properties of incorrect type based on additionalProperties' do
         body = {
           "baskets" => [
             {
@@ -99,8 +99,10 @@ RSpec.describe OpenAPIParser::Schemas::RequestBody do
           ]
         }
 
-        # TODO for now we don't validate on additionalProperites, but this should fail on speed have to be string
-        request_operation.validate_request_body(content_type, body)
+        expect { request_operation.validate_request_body(content_type, body) }.to raise_error do |e|
+          expect(e).to be_kind_of(OpenAPIParser::ValidateError)
+          expect(e.message).to include("expected string, but received Integer: 20")
+        end
       end
 
       it 'fails when missing required property' do

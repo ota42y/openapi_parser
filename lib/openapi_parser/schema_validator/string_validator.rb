@@ -39,6 +39,7 @@ class OpenAPIParser::SchemaValidator
       # The checks below only check a value that has one of their formats.
       return [value, nil] unless schema.format
 
+      original = value
       value, err = validate_email_format(value, schema)
       return [nil, err] if err
 
@@ -50,6 +51,8 @@ class OpenAPIParser::SchemaValidator
 
       value, err = validate_datetime_format(value, schema)
       return [nil, err] if err
+
+      validatable&.remember_json_value(value, original) unless OpenAPIParser::SchemaValidator.json_value?(value)
 
       [value, nil]
     end

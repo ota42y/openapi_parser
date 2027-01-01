@@ -5,6 +5,7 @@ require_relative 'schema_validator/multiple_of'
 require_relative 'schema_validator/properties_number'
 require_relative 'schema_validator/base'
 require_relative 'schema_validator/unevaluated'
+require_relative 'schema_validator/all_of_scope'
 require_relative 'schema_validator/string_validator'
 require_relative 'schema_validator/integer_validator'
 require_relative 'schema_validator/float_validator'
@@ -79,6 +80,8 @@ class OpenAPIParser::SchemaValidator
     # 3.1: what the checks of the current unevaluatedProperties / unevaluatedItems owner recorded
     @unevaluated_record = nil
     @entering_owner = nil
+    # The strings that the coerced dates came from
+    @json_values = nil
   end
 
   # execute validate data
@@ -95,6 +98,13 @@ class OpenAPIParser::SchemaValidator
   # @param [OpenAPIParser::Schemas::Schema] schema
   def validate_schema(value, schema, **keyword_args)
     return [value, nil] unless schema
+
+    # Keywords check JSON values, so a DateTime from an earlier check of the
+    # same property is checked as the String it came from.
+    if @json_values&.key?(value)
+      _, err = validate_schema(@json_values[value], schema, **keyword_args)
+      return err ? [nil, err] : [value, nil]
+    end
 
     if schema.is_a?(OpenAPIParser::Schemas::SchemaWithRef)
       return validate_unevaluated_owner(value, schema, **keyword_args) if unevaluated_owner?(schema.ref_siblings) && !entering_owner?(schema)
@@ -114,7 +124,7 @@ class OpenAPIParser::SchemaValidator
       # 3.1: `const` pins the value to exactly that constant. Checked before
       # type dispatch so it applies uniformly across primitives. Detection
       # uses raw_schema so an intentional `const: null` is honored.
-      if raw_schema.is_a?(Hash) && raw_schema.key?(CONST_KEY) && value != schema.const
+      if raw_schema.is_a?(Hash) && raw_schema.key?(CONST_KEY) && json_form(value) != schema.const
         return [nil, OpenAPIParser::ValidateError.new(value, "const #{schema.const.inspect}", schema.object_reference)]
       end
     end
@@ -163,8 +173,31 @@ class OpenAPIParser::SchemaValidator
   # @return [Boolean] whether the value is valid as it is, without coerce_value
   def valid_without_coercion?(value, schema)
     @validator_without_coercion ||= self.class.new(value, schema, Options.new(allow_empty_date_and_datetime: @allow_empty_date_and_datetime))
+    @validator_without_coercion.json_values = @json_values
     _value, err = @validator_without_coercion.validate_schema(value, schema)
     err.nil?
+  end
+
+  # Remember the JSON value that a coerced value of another class, like
+  # DateTime, came from.
+  # @param [Object] coerced
+  # @param [String] json_value
+  def remember_json_value(coerced, json_value)
+    (@json_values ||= {}.compare_by_identity)[coerced] = json_value
+  end
+
+  # The value to compare as a whole, for `const`, `enum` and `uniqueItems`.
+  # Values like DateTime in it are changed back to the JSON values.
+  # @param [Object] value
+  # @return [Object]
+  def json_form(value)
+    return value unless @json_values
+
+    case value
+    when Hash then value.to_h { |name, v| [name, json_form(v)] }
+    when Array then value.map { |v| json_form(v) }
+    else @json_values.fetch(value, value)
+    end
   end
 
   # Run the steps in order, each with the value coerced by the steps before it.
@@ -220,6 +253,10 @@ class OpenAPIParser::SchemaValidator
       coerced
     end
   end
+
+  protected
+
+    attr_writer :json_values
 
   private
 

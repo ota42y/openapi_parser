@@ -7,6 +7,7 @@ module OpenAPIParser
   module Schemas
     class Schema < Base
       attr_reader nullable: bool?
+      attr_reader all_of: Array[Schema]?
     end
   end
 end

@@ -1,0 +1,16 @@
+module OpenAPIParser
+  class SchemaValidator
+    class AllOfScope
+      class Definitions
+        attr_reader child_discriminators: Array[OpenAPIParser::Schemas::Discriminator]
+        def initialize: (OpenAPIParser::Schemas::Schema schema) -> void
+        def include?: (String name) -> bool
+        def open?: -> bool
+      end
+
+      def initialize: (Definitions definitions, Array[String] discriminator_names) { () -> Array[Definitions] } -> void
+      def defines?: (String name) -> bool
+      def undefined_names: (Array[String] names) -> Array[String]
+    end
+  end
+end
