@@ -13,13 +13,16 @@ class OpenAPIParser::SchemaValidator
       # Members with `type` go first, so that the other members see the coerced value.
       typed_members, untyped_members = schema.all_of.partition(&:type)
       # We need to store the reference to all of, so we can perform strict check on allowed properties
+      # From 3.1, additionalProperties only sees its own schema, as in JSON Schema.
+      parent_all_of = !schema.root.use_3_1_features?
       coerced, err = validatable.validate_schemas_in_order(
         value,
         typed_members + untyped_members,
-        parent_all_of: true,
+        parent_all_of: parent_all_of,
         parent_discriminator_schemas: keyword_args[:parent_discriminator_schemas] || []
       )
       return [nil, err] if err
+      return [coerced, nil] unless parent_all_of
 
       # If there are nested additionalProperties, we allow not defined extra properties and lean on the specific
       # additionalProperties validation.

@@ -228,7 +228,8 @@ RSpec.describe 'patternProperties keyword' do
     end
   end
 
-  context 'when every allOf member sets additionalProperties to false' do
+  context 'when every allOf member sets additionalProperties to false in a 3.0 document' do
+    let(:openapi_version) { '3.0.3' }
     let(:schemas) do
       {
         'Target' => {
