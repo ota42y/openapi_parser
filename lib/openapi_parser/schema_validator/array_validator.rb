@@ -33,7 +33,7 @@ class OpenAPIParser::SchemaValidator
     end
 
     def validate_unique_items(value, schema)
-      return [nil, OpenAPIParser::NotUniqueItems.new(value, schema.object_reference)] if schema.uniqueItems && value.length != value.uniq.length
+      return [nil, OpenAPIParser::NotUniqueItems.new(value, schema.object_reference)] if schema.uniqueItems && value.length != validatable.json_form(value).uniq.length
 
       [value, nil]
     end

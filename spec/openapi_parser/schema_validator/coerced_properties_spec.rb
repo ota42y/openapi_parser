@@ -46,9 +46,29 @@ RSpec.describe 'dates that are checked again after coercion' do
       end
     end
 
-    it 'compares const and enum for the whole object with the original string'
+    it 'compares const and enum for the whole object with the original string' do
+      [
+        { 'allOf' => [object(date_time), { 'const' => { 'a' => time } }] },
+        object(date_time).merge('enum' => [{ 'a' => time }]),
+      ].each do |schema|
+        expect(validate(schema, { 'a' => time }, date_time_options)['a']).to be_a(DateTime)
+        expect { validate(schema, { 'a' => '2026-11-05T00:00:00+09:00' }, date_time_options) }.to raise_error(OpenAPIParser::OpenAPIError)
+      end
+    end
 
-    it 'checks the original strings in arrays'
+    it 'checks the original strings in arrays' do
+      later_time = '2026-11-05T09:00:00+09:00'
+      {
+        array('uniqueItems' => true) => [time, later_time],
+        array('contains' => short) => [later_time, time],
+        array('enum' => [[time]]) => [time],
+        { 'not' => { 'const' => [later_time] } } => [time],
+      }.each do |later, value|
+        expect(validate({ 'allOf' => [array('items' => date_time), later] }, value, date_time_options)).to all(be_a(DateTime))
+      end
+      expect { validate({ 'allOf' => [array('items' => date_time), array('uniqueItems' => true)] }, [time, time], date_time_options) }.to raise_error(OpenAPIParser::NotUniqueItems)
+      expect { validate({ 'allOf' => [array('items' => date_time), { 'not' => { 'const' => [time] } }] }, [time], date_time_options) }.to raise_error(OpenAPIParser::NotSchemaMatched)
+    end
 
     it 'checks two strings for the same time separately' do
       first = { 'type' => 'object', 'properties' => { 'a' => date_time, 'b' => date_time } }

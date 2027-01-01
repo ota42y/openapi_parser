@@ -123,7 +123,7 @@ class OpenAPIParser::SchemaValidator
       # 3.1: `const` pins the value to exactly that constant. Checked before
       # type dispatch so it applies uniformly across primitives. Detection
       # uses raw_schema so an intentional `const: null` is honored.
-      if raw_schema.is_a?(Hash) && raw_schema.key?(CONST_KEY) && value != schema.const
+      if raw_schema.is_a?(Hash) && raw_schema.key?(CONST_KEY) && json_form(value) != schema.const
         return [nil, OpenAPIParser::ValidateError.new(value, "const #{schema.const.inspect}", schema.object_reference)]
       end
     end
@@ -183,6 +183,20 @@ class OpenAPIParser::SchemaValidator
   # @param [String] json_value
   def remember_json_value(coerced, json_value)
     (@json_values ||= {}.compare_by_identity)[coerced] = json_value
+  end
+
+  # The value to compare as a whole, for `const`, `enum` and `uniqueItems`.
+  # Values like DateTime in it are changed back to the JSON values.
+  # @param [Object] value
+  # @return [Object]
+  def json_form(value)
+    return value unless @json_values
+
+    case value
+    when Hash then value.to_h { |name, v| [name, json_form(v)] }
+    when Array then value.map { |v| json_form(v) }
+    else @json_values.fetch(value, value)
+    end
   end
 
   # Run the steps in order, each with the value coerced by the steps before it.
