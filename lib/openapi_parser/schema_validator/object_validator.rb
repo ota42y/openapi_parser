@@ -29,7 +29,8 @@ class OpenAPIParser::SchemaValidator
         return validate_discriminator_schema(
           schema.discriminator,
           value,
-          parent_discriminator_schemas: parent_discriminator_schemas + [schema]
+          parent_discriminator_schemas: parent_discriminator_schemas + [schema],
+          all_of_scope: all_of_scope
         )
       end
 

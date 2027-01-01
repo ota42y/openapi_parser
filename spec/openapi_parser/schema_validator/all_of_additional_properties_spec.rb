@@ -279,9 +279,21 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts the property'
+        it 'accepts the property' do
+          value = { 'petType' => 'Cat', 'lives' => 9 }
+          [false, { 'type' => 'string' }].each do |additional_properties|
+            schemas['Target']['allOf'][1]['additionalProperties'] = additional_properties
+            expect(OpenAPIParser::SchemaValidator.validate(value, build(schemas), options)).to eq value
+            expect { OpenAPIParser::SchemaValidator.validate(value.merge('color' => 2), build(schemas), options) }.to raise_error(OpenAPIParser::OpenAPIError)
+          end
+        end
 
-        it 'rejects the property from 3.0.4, where the discriminator does not pick a child'
+        it 'rejects the property from 3.0.4, where the discriminator does not pick a child' do
+          raw_schemas = schemas
+          raw = { 'openapi' => '3.0.4', 'info' => {}, 'paths' => {}, 'components' => { 'schemas' => raw_schemas } }
+          target = OpenAPIParser.parse(raw, strict_reference_validation: true).components.schemas['Target']
+          expect { OpenAPIParser::SchemaValidator.validate({ 'petType' => 'Cat', 'lives' => 9 }, target, options) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /lives/)
+        end
       end
 
       context 'when a schema between the parent and the child of a discriminator is checked' do
@@ -293,7 +305,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts a property that the child defines'
+        it 'accepts a property that the child defines' do
+          value = { 'kind' => 'Cat', 'id' => 1, 'lives' => 9 }
+          expect(validate(value)).to eq value
+          expect { validate(value.merge('color' => 2)) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: color/)
+        end
       end
 
       context 'when only the discriminator of another member names the property' do
@@ -399,7 +415,10 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts a property that the child defines'
+        it 'accepts a property that the child defines' do
+          value = { 'petType' => 'Cat', 'lives' => 9 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the discriminator property is coerced' do
@@ -413,7 +432,9 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'finds the child with the original value'
+        it 'finds the child with the original value' do
+          expect(validate({ 'kind' => '1', 'lives' => '9' })).to eq({ 'kind' => 1, 'lives' => 9 })
+        end
       end
 
       context 'when the child that a discriminator picks is a parent too' do
@@ -427,7 +448,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts a property that the last child defines, in every item'
+        it 'accepts a property that the last child defines, in every item' do
+          value = [{ 'kind' => 'Mammal', 'species' => 'Cat', 'lives' => 9 }, { 'kind' => 'Mammal', 'species' => 'Cat', 'lives' => 8 }]
+          expect(validate(value)).to eq value
+          expect { validate([value.first.merge('color' => 2)]) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: color/)
+        end
       end
 
       context 'when the child that a discriminator picks gives additionalProperties: true' do
@@ -439,7 +464,10 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts any other property'
+        it 'accepts any other property' do
+          value = { 'petType' => 'Cat', 'color' => 2 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when a discriminator picks a child without allOf' do
@@ -451,7 +479,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'checks the child by itself'
+        it 'checks the child by itself' do
+          expect { validate({ 'petType' => 'Cat', 'id' => 1, 'color' => 2 }) }.to raise_error(
+            OpenAPIParser::NotExistPropertyDefinition, %r{#/components/schemas/Cat does not define properties: color}
+          )
+        end
       end
 
       context 'when a pattern that is not needed is not valid in Ruby' do
@@ -470,7 +502,9 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'rejects the value'
+        it 'rejects the value' do
+          expect { validate('Cat') }.to raise_error(OpenAPIParser::ValidateError, /expected object/)
+        end
       end
 
       context 'when a discriminator picks the schema with the allOf' do
@@ -497,7 +531,11 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'accepts a property that the outer allOf defines'
+        it 'accepts a property that the outer allOf defines' do
+          value = { 'petType' => 'Cat', 'id' => 1, 'name' => 'Ann' }
+          expect(validate(value)).to eq value
+          expect { validate(value.merge('color' => 2)) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, %r{Cat/allOf/1 does not define properties: color})
+        end
       end
 
       context 'when the schemas refer to each other' do
@@ -509,7 +547,10 @@ RSpec.describe 'additionalProperties in an allOf member' do
           }
         end
 
-        it 'checks the properties without looping'
+        it 'checks the properties without looping' do
+          value = { 'petType' => 'Cat', 'id' => 1 }
+          expect(validate(value)).to eq value
+        end
       end
 
       context 'when the member that gives additionalProperties: true comes first' do
@@ -564,11 +605,32 @@ RSpec.describe 'additionalProperties in an allOf member' do
       expect { validate_with_file('3.1.0', '3.0.3', file_schemas, members) }.to raise_error(OpenAPIParser::NotExistPropertyDefinition, /properties: id/)
     end
 
-    it 'finds the child of a discriminator in the file'
+    it 'finds the child of a discriminator in the file' do
+      file_schemas = {
+        'Pet' => { 'type' => 'object', 'properties' => { 'petType' => {} }, 'discriminator' => { 'propertyName' => 'petType', 'mapping' => { 'cat' => '#/components/schemas/Cat' } } },
+        'Cat' => { 'type' => 'object', 'properties' => { 'id' => {} } },
+      }
+      members = [{ '$ref' => 'file.json#/components/schemas/Pet' }, { 'type' => 'object', 'additionalProperties' => false }]
+      value = { 'petType' => 'cat', 'id' => 1 }
+      expect(validate_with_file('3.0.3', '3.0.3', file_schemas, members, value)).to eq value
+    end
 
-    it 'does not open a file for a discriminator that is not used'
+    it 'does not open a file for a discriminator that is not used' do
+      file_schemas = { 'Pet' => { 'type' => 'object', 'discriminator' => { 'propertyName' => 'petType', 'mapping' => { 'dog' => 'Dog' } } } }
+      unused = { 'anyOf' => [{ 'type' => 'object' }, { '$ref' => 'file.json#/components/schemas/Pet' }] }
+      value = { 'petType' => 'dog' }
+      expect(validate_with_file('3.0.3', '3.0.3', file_schemas, [id_member, unused], value)).to eq value
+      expect { validate_with_file('3.0.3', '3.0.3', file_schemas, [id_member.merge('additionalProperties' => false), unused], { 'petType' => 'dog', 'color' => 2 }) }.to raise_error(
+        OpenAPIParser::NotExistPropertyDefinition, /properties: color/
+      )
+    end
 
-    it 'checks the other members before it looks for the child of a discriminator'
+    it 'checks the other members before it looks for the child of a discriminator' do
+      file_schemas = { 'Pet' => { 'type' => 'object', 'discriminator' => { 'propertyName' => 'petType', 'mapping' => { 'dog' => 'Dog' } } } }
+      closed = { 'type' => 'object', 'additionalProperties' => false }
+      members = [closed, { 'type' => 'object', 'required' => ['id'] }, { '$ref' => 'file.json#/components/schemas/Pet' }]
+      expect { validate_with_file('3.0.3', '3.0.3', file_schemas, members, { 'petType' => 'dog' }) }.to raise_error(OpenAPIParser::NotExistRequiredKey)
+    end
 
     it 'sees the properties of a 3.1 schema with keywords next to $ref' do
       closed = { 'type' => 'object', 'additionalProperties' => false }

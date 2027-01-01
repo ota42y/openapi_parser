@@ -13,7 +13,8 @@ module OpenAPIParser
         OpenAPIParser::Schemas::Discriminator discriminator, 
         Hash[String, untyped] value,
         ?candidate_schemas: Array[OpenAPIParser::Schemas::Schema] | nil,
-        ?parent_discriminator_schemas: Array[OpenAPIParser::Schemas::Schema]
+        ?parent_discriminator_schemas: Array[OpenAPIParser::Schemas::Schema],
+        ?all_of_scope: OpenAPIParser::SchemaValidator::AllOfScope?
       ) -> [Object | nil, OpenAPIParser::OpenAPIError | nil]
       private def regexp: (String pattern) -> Regexp
       private def discriminator_member_error: (
