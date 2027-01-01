@@ -15,6 +15,7 @@
 * match a path parameter with text next to it, such as `/reports/{id}.json`, against the whole path segment. `/reports/1.jsonl` and `/reports/1.json.bak` matched it before, so such a request was checked against the wrong operation. It now finds its own path, or none
 * validate a value that is not an object, such as a string or `null`, against the members of `oneOf` or `anyOf` when there is a `discriminator` in an OpenAPI 3.0 document. It raised `NoMethodError` before. It is now rejected with `NotOneOf` or `NotAnyOf`, unless exactly one `oneOf` member, or any `anyOf` member, accepts it
 * check `enum` for `null` when `type` is `"null"` or lists it (OpenAPI 3.1): `{ type: [string, "null"], enum: [a, b] }` accepted `null` before and now rejects it with `NotEnumInclude`. Add `null` to `enum` to allow it. `nullable: true` in 3.0 documents is not changed
+* let an operation parameter override a path item parameter with the same `name` and `in`, as the specification says. The path item definition was used before, so a value that passed may now fail, and a value that failed may now pass
 
 ## 2.8.0 (2026-11-16)
 * match an exact `additionalOperations` key before a standard method in 3.2 documents, so a `Get` request finds `additionalOperations.Get` rather than `get` ([OpenAPI 3.2](https://spec.openapis.org/oas/v3.2.0.html#path-item-object), [RFC 9110 §9.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.1))
